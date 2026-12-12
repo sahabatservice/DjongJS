@@ -8,6 +8,16 @@
       <stop offset="0%" stop-color="#0F172A" />
       <stop offset="100%" stop-color="#1E293B" />
     </linearGradient>
+    <style>
+      .wordmark { fill: #0F172A; }
+      .accent { fill: #0284C7; }
+      .subtitle { fill: #64748B; }
+      @media (prefers-color-scheme: dark) {
+        .wordmark { fill: #F8FAFC; }
+        .accent { fill: #38BDF8; }
+        .subtitle { fill: #94A3B8; }
+      }
+    </style>
   </defs>
 
   <!-- Badge background -->
@@ -25,10 +35,10 @@
   <path d="M18 95 Q36 89 56 95 T94 95" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" />
 
   <!-- Wordmark -->
-  <text x="124" y="68" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="44" font-weight="800" fill="#0F172A" letter-spacing="-1">
-    Djong<tspan fill="#0284C7">JS</tspan>
+  <text x="124" y="68" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="44" font-weight="800" class="wordmark" letter-spacing="-1">
+    Djong<tspan class="accent">JS</tspan>
   </text>
-  <text x="126" y="92" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="12.5" font-weight="600" fill="#64748B" letter-spacing="0.6">
+  <text x="126" y="92" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="12.5" font-weight="600" class="subtitle" letter-spacing="0.6">
     ZERO-DEPENDENCY FULL-STACK FRAMEWORK
   </text>
 </svg>

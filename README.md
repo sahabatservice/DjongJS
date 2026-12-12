@@ -1,6 +1,10 @@
 ﻿**Languages:** **English** | [Bahasa Indonesia](./README.id.md)
 
-![DjongJS Logo](./assets/djongjs-logo.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/djongjs-logo-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./assets/djongjs-logo.svg">
+  <img alt="DjongJS Logo" src="./assets/djongjs-logo.svg">
+</picture>
 
 # DjongJS (v0.3.0)
 

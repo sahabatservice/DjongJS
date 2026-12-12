@@ -14,56 +14,236 @@ const OUT = path.join(ROOT, 'dist-site');
 
 // Ordered navigation manifest shared by English and Indonesian doc builds
 const DOCS = [
-  { slug: 'getting-started', title: 'Getting Started' },
-  { slug: 'routing-and-rpc', title: 'Routing & RPC' },
-  { slug: 'ui-and-offline', title: 'Reactive UI & Offline' },
-  { slug: 'batteries-backend', title: 'Batteries Backend' },
-  { slug: 'security-and-longevity', title: 'Security & 20-Year Longevity' },
-  { slug: 'plugins-and-extending', title: 'Plugins & Extending' },
-  { slug: 'api-reference', title: 'API Reference' },
-  { slug: 'deployment', title: 'Deployment' },
-  { slug: 'migration-guides', title: 'Migration Guides' },
-  { slug: 'architecture', title: 'Architecture' },
+  { slug: 'getting-started', title: 'Getting Started', titleId: 'Memulai' },
+  { slug: 'routing-and-rpc', title: 'Routing & RPC', titleId: 'Routing & RPC' },
+  { slug: 'ui-and-offline', title: 'Reactive UI & Offline', titleId: 'UI Reaktif & Offline' },
+  { slug: 'batteries-backend', title: 'Batteries Backend', titleId: 'Backend Batteries' },
+  { slug: 'security-and-longevity', title: 'Security & 20-Year Longevity', titleId: 'Keamanan & 20 Tahun' },
+  { slug: 'plugins-and-extending', title: 'Plugins & Extending', titleId: 'Plugin & Ekstensi' },
+  { slug: 'api-reference', title: 'API Reference', titleId: 'Referensi API' },
+  { slug: 'deployment', title: 'Deployment', titleId: 'Deployment' },
+  { slug: 'migration-guides', title: 'Migration Guides', titleId: 'Panduan Migrasi' },
+  { slug: 'architecture', title: 'Architecture', titleId: 'Arsitektur' },
 ];
 
 /**
- * Converts a subset of Markdown into HTML after escaping raw HTML tags.
- * Fenced code blocks are temporarily replaced with tokens so inline formatting
- * rules do not alter code block contents.
+ * Generates a URL-safe anchor slug from heading text.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+function slugifyHeading(text) {
+  return String(text)
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-');
+}
+
+/**
+ * Rewrites relative `.md` links to `.html` so intra-doc links work on GitHub Pages.
+ * Rejects dangerous protocols such as `javascript:`.
+ *
+ * @param {string} href
+ * @returns {string}
+ */
+function normalizeHref(href) {
+  const trimmed = String(href || '').trim();
+  if (/^(javascript|data|vbscript):/i.test(trimmed)) return '#';
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('#')) return trimmed;
+  return trimmed.replace(/\.md(#.*)?$/i, '.html$1');
+}
+
+/**
+ * Renders inline Markdown syntax (code spans, links, bold, italic) on already-escaped HTML text.
+ * Inline code spans are extracted first so symbols inside backticks are never altered.
+ *
+ * @param {string} escapedText
+ * @returns {string}
+ */
+function renderInline(escapedText) {
+  const codeTokens = [];
+  let text = escapedText.replace(/`([^`]+)`/g, (_, code) => {
+    const idx = codeTokens.length;
+    codeTokens.push(`<code>${code}</code>`);
+    return `@@CODE_${idx}@@`;
+  });
+
+  // Links: [label](url)
+  text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
+    const safeHref = normalizeHref(href);
+    const isExternal = /^https?:\/\//i.test(safeHref);
+    const attrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
+    return `<a href="${safeHref}"${attrs}>${label}</a>`;
+  });
+
+  // Bold and italic
+  text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  text = text.replace(/(^|[\s(])\*([^*]+)\*(?=[\s).,;:!?]|$)/g, '$1<em>$2</em>');
+
+  // Restore protected inline code spans
+  codeTokens.forEach((snippet, i) => {
+    text = text.replace(`@@CODE_${i}@@`, snippet);
+  });
+  return text;
+}
+
+/**
+ * Splits a Markdown table row into trimmed cell strings.
+ *
+ * @param {string} line
+ * @returns {string[]}
+ */
+function parseTableCells(line) {
+  return line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((cell) => cell.trim());
+}
+
+/**
+ * Checks whether a line is a GFM table separator row (e.g., `| --- | :---: |`).
+ *
+ * @param {string} line
+ * @returns {boolean}
+ */
+function isTableSeparator(line) {
+  const trimmed = line.trim();
+  if (!trimmed.includes('|') || !trimmed.includes('-')) return false;
+  const cells = parseTableCells(trimmed);
+  return cells.length > 0 && cells.every((c) => /^:?-{3,}:?$/.test(c));
+}
+
+/**
+ * Converts GitHub-Flavored Markdown into clean, XSS-safe semantic HTML.
+ * Supports fenced code blocks, tables, headings, ordered/unordered lists,
+ * blockquotes, horizontal rules, links, bold, italic, and inline code.
  *
  * @param {string} md
  * @returns {string}
  */
 function renderMarkdown(md) {
-  const blocks = [];
-  // Escape HTML first to prevent raw HTML injection, then extract fenced code blocks before line parsing
-  const escaped = escapeHtml(md).replace(/```(\w*)\n([\s\S]*?)```/g, (_, _lang, code) => {
-    const idx = blocks.length;
-    blocks.push(`<pre><code>${code}</code></pre>`);
-    return `@@BLOCK_${idx}@@`;
-  });
+  // Normalize Windows CRLF line endings
+  const rawLines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+  const out = [];
+  let i = 0;
 
-  const lines = escaped.split('\n').map((line) => {
-    if (line.startsWith('@@BLOCK_')) return line;
-    if (line.startsWith('### ')) return `<h3>${line.slice(4)}</h3>`;
-    if (line.startsWith('## ')) return `<h2>${line.slice(3)}</h2>`;
-    if (line.startsWith('# ')) return `<h1>${line.slice(2)}</h1>`;
-    if (line.startsWith('- ')) return `<li>${line.slice(2)}</li>`;
-    if (line.trim() === '---') return '<hr />';
-    if (!line.trim()) return '<br />';
-    return `<p>${line}</p>`;
-  });
+  while (i < rawLines.length) {
+    const line = rawLines[i];
+    const trimmed = line.trim();
 
-  let html = lines
-    .join('\n')
-    .replace(/`([^`]+)`/g, '<code>$1</code>')
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    // Skip blank lines cleanly (spacing is controlled via CSS, not <br />)
+    if (!trimmed) {
+      i += 1;
+      continue;
+    }
 
-  // Restore fenced code blocks after inline markdown substitutions are done
-  blocks.forEach((b, i) => {
-    html = html.replace(`@@BLOCK_${i}@@`, b);
-  });
-  return html;
+    // Fenced code blocks
+    const fenceMatch = trimmed.match(/^```(\w*)$/);
+    if (fenceMatch) {
+      const lang = fenceMatch[1] || 'text';
+      const codeLines = [];
+      i += 1;
+      while (i < rawLines.length && !rawLines[i].trim().startsWith('```')) {
+        codeLines.push(rawLines[i]);
+        i += 1;
+      }
+      if (i < rawLines.length) i += 1; // consume closing fence
+      const escapedCode = escapeHtml(codeLines.join('\n'));
+      out.push(
+        `<div class="code-block">` +
+          `<div class="code-head"><span>${escapeHtml(lang)}</span><button type="button" class="copy-btn" onclick="copyCode(this)">Copy</button></div>` +
+          `<pre><code>${escapedCode}</code></pre>` +
+        `</div>`
+      );
+      continue;
+    }
+
+    // Headings (h1 - h4)
+    const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+    if (headingMatch) {
+      const level = headingMatch[1].length;
+      const rawTitle = headingMatch[2].trim();
+      const id = slugifyHeading(rawTitle);
+      out.push(`<h${level} id="${id}">${renderInline(escapeHtml(rawTitle))}</h${level}>`);
+      i += 1;
+      continue;
+    }
+
+    // Horizontal rule
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+      out.push('<hr />');
+      i += 1;
+      continue;
+    }
+
+    // GFM Table: header row followed by separator row
+    if (trimmed.includes('|') && i + 1 < rawLines.length && isTableSeparator(rawLines[i + 1])) {
+      const headers = parseTableCells(trimmed);
+      i += 2; // skip header and separator
+      const rows = [];
+      while (i < rawLines.length && rawLines[i].trim().includes('|') && rawLines[i].trim() !== '') {
+        rows.push(parseTableCells(rawLines[i]));
+        i += 1;
+      }
+      const thead = `<thead><tr>${headers.map((h) => `<th>${renderInline(escapeHtml(h))}</th>`).join('')}</tr></thead>`;
+      const tbody = `<tbody>${rows
+        .map((r) => `<tr>${headers.map((_, idx) => `<td>${renderInline(escapeHtml(r[idx] || ''))}</td>`).join('')}</tr>`)
+        .join('')}</tbody>`;
+      out.push(`<div class="table-wrap"><table>${thead}${tbody}</table></div>`);
+      continue;
+    }
+
+    // Blockquote
+    if (trimmed.startsWith('>')) {
+      const quoteLines = [];
+      while (i < rawLines.length && rawLines[i].trim().startsWith('>')) {
+        quoteLines.push(rawLines[i].trim().replace(/^>\s?/, ''));
+        i += 1;
+      }
+      out.push(`<blockquote><p>${renderInline(escapeHtml(quoteLines.join(' ')))}</p></blockquote>`);
+      continue;
+    }
+
+    // Unordered list
+    if (/^[-*]\s+/.test(trimmed)) {
+      const items = [];
+      while (i < rawLines.length && /^[-*]\s+/.test(rawLines[i].trim())) {
+        items.push(`<li>${renderInline(escapeHtml(rawLines[i].trim().replace(/^[-*]\s+/, '')))}</li>`);
+        i += 1;
+      }
+      out.push(`<ul>${items.join('')}</ul>`);
+      continue;
+    }
+
+    // Ordered list
+    if (/^\d+\.\s+/.test(trimmed)) {
+      const items = [];
+      while (i < rawLines.length && /^\d+\.\s+/.test(rawLines[i].trim())) {
+        items.push(`<li>${renderInline(escapeHtml(rawLines[i].trim().replace(/^\d+\.\s+/, '')))}</li>`);
+        i += 1;
+      }
+      out.push(`<ol>${items.join('')}</ol>`);
+      continue;
+    }
+
+    // Paragraph: collect contiguous plain text lines
+    const paraLines = [];
+    while (
+      i < rawLines.length &&
+      rawLines[i].trim() !== '' &&
+      !/^(#{1,4}\s+|```|[-*]\s+|\d+\.\s+|>|(-{3,}|\*{3,}|_{3,})$)/.test(rawLines[i].trim()) &&
+      !(rawLines[i].trim().includes('|') && i + 1 < rawLines.length && isTableSeparator(rawLines[i + 1]))
+    ) {
+      paraLines.push(rawLines[i].trim());
+      i += 1;
+    }
+    out.push(`<p>${renderInline(escapeHtml(paraLines.join(' ')))}</p>`);
+  }
+
+  return out.join('\n');
 }
 
 /**
@@ -74,10 +254,24 @@ function renderMarkdown(md) {
  * @returns {string}
  */
 function pageShell({ title, lang, activeSlug, bodyHtml, rootPrefix }) {
+  const isId = lang === 'id';
   const nav = DOCS.map((d) => {
-    const href = `${rootPrefix}${lang === 'id' ? 'id/' : ''}${d.slug}.html`;
-    return `<li><a href="${href}" class="${d.slug === activeSlug ? 'active' : ''}">${d.title}</a></li>`;
+    const href = `${rootPrefix}${isId ? 'id/' : ''}${d.slug}.html`;
+    const label = isId ? d.titleId : d.title;
+    return `<li><a href="${href}" class="${d.slug === activeSlug ? 'active' : ''}">${escapeHtml(label)}</a></li>`;
   }).join('');
+
+  // Compute previous/next page links for seamless sequential reading
+  const activeIdx = DOCS.findIndex((d) => d.slug === activeSlug);
+  const prevDoc = activeIdx > 0 ? DOCS[activeIdx - 1] : null;
+  const nextDoc = activeIdx >= 0 && activeIdx < DOCS.length - 1 ? DOCS[activeIdx + 1] : null;
+  const prevHref = prevDoc ? `${rootPrefix}${isId ? 'id/' : ''}${prevDoc.slug}.html` : '';
+  const nextHref = nextDoc ? `${rootPrefix}${isId ? 'id/' : ''}${nextDoc.slug}.html` : '';
+
+  const pagerHtml = `<nav class="pager" aria-label="Page navigation">
+    ${prevDoc ? `<a class="pager-card" href="${prevHref}"><span class="pager-label">${isId ? 'Sebelumnya' : 'Previous'}</span><span class="pager-title">${escapeHtml(isId ? prevDoc.titleId : prevDoc.title)}</span></a>` : '<span></span>'}
+    ${nextDoc ? `<a class="pager-card pager-next" href="${nextHref}"><span class="pager-label">${isId ? 'Selanjutnya' : 'Next'}</span><span class="pager-title">${escapeHtml(isId ? nextDoc.titleId : nextDoc.title)}</span></a>` : '<span></span>'}
+  </nav>`;
 
   const enHref = `${rootPrefix}${activeSlug}.html`;
   const idHref = `${rootPrefix}id/${activeSlug}.html`;
@@ -90,40 +284,324 @@ function pageShell({ title, lang, activeSlug, bodyHtml, rootPrefix }) {
   <link rel="icon" type="image/svg+xml" href="${rootPrefix}assets/favicon.svg" />
   <title>${escapeHtml(title)} — DjongJS</title>
   <style>
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0b1120; color: #e2e8f0; display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
-    aside { background: #111827; border-right: 1px solid #1f2937; padding: 20px; }
-    aside img { max-width: 180px; margin-bottom: 16px; }
+    :root {
+      --bg: #0b1120;
+      --surface: #0f172a;
+      --surface-2: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --heading: #f8fafc;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      grid-template-columns: 276px minmax(0, 1fr);
+      min-height: 100vh;
+      line-height: 1.65;
+    }
+    aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 22px 18px;
+      display: flex;
+      flex-direction: column;
+    }
+    .brand {
+      display: block;
+      padding: 4px 4px 18px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand img {
+      display: block;
+      width: 220px;
+      max-width: 100%;
+      height: auto;
+    }
+    .nav-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #64748b;
+      padding: 0 10px 8px;
+    }
     aside ul { list-style: none; padding: 0; margin: 0; }
-    aside li { margin: 8px 0; }
-    aside a { color: #94a3b8; text-decoration: none; font-size: 14px; }
-    aside a.active, aside a:hover { color: #38bdf8; font-weight: 600; }
-    main { padding: 32px; max-width: 860px; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; margin-bottom: 24px; border-bottom: 1px solid #1f2937; }
-    .topbar a { color: #38bdf8; text-decoration: none; margin-left: 14px; font-size: 14px; }
-    pre { background: #111827; border: 1px solid #1f2937; padding: 16px; border-radius: 10px; white-space: pre-wrap; overflow-x: auto; font-size: 13.5px; line-height: 1.5; }
-    code { background: #1e293b; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
-    pre code { background: none; padding: 0; }
-    h1, h2, h3 { color: #f8fafc; margin-top: 22px; }
-    hr { border: none; border-top: 1px solid #1f2937; margin: 20px 0; }
-    @media (max-width: 768px) { body { grid-template-columns: 1fr; } }
+    aside li { margin: 2px 0; }
+    aside li a {
+      display: block;
+      padding: 8px 12px;
+      border-radius: 8px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      transition: background 0.15s, color 0.15s;
+    }
+    aside li a:hover {
+      background: rgba(148, 163, 184, 0.08);
+      color: var(--heading);
+    }
+    aside li a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sidebar-footer a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 6px;
+    }
+    .sidebar-footer a:hover { color: var(--accent); background: rgba(148, 163, 184, 0.08); }
+    main {
+      padding: 24px 48px 64px;
+      max-width: 960px;
+      width: 100%;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 16px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-title {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .pill:hover { color: var(--heading); border-color: #334155; }
+    .pill.active { color: var(--accent); border-color: rgba(56, 189, 248, 0.45); background: var(--accent-soft); }
+    .pill.primary {
+      background: #0284c7;
+      border-color: #0284c7;
+      color: #f8fafc;
+      font-weight: 600;
+    }
+    .pill.primary:hover { background: #0369a1; border-color: #0369a1; }
+    article h1 {
+      font-size: 32px;
+      line-height: 1.25;
+      color: var(--heading);
+      margin: 0 0 16px;
+      letter-spacing: -0.02em;
+    }
+    article h2 {
+      font-size: 22px;
+      line-height: 1.3;
+      color: var(--heading);
+      margin: 34px 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    article h3 {
+      font-size: 17px;
+      color: var(--heading);
+      margin: 24px 0 8px;
+    }
+    article h4 {
+      font-size: 15px;
+      color: var(--heading);
+      margin: 18px 0 6px;
+    }
+    article p { margin: 0 0 14px; color: #cbd5e1; }
+    article a { color: var(--accent); text-decoration: none; }
+    article a:hover { text-decoration: underline; }
+    article ul, article ol { margin: 0 0 16px; padding-left: 22px; color: #cbd5e1; }
+    article li { margin: 6px 0; }
+    article hr { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+    article blockquote {
+      margin: 16px 0;
+      padding: 12px 16px;
+      border-left: 3px solid var(--accent);
+      background: var(--surface);
+      border-radius: 0 8px 8px 0;
+    }
+    article blockquote p { margin: 0; color: #cbd5e1; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #1e293b;
+      color: #7dd3fc;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 13px;
+    }
+    .code-block {
+      margin: 16px 0 20px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--surface-2);
+    }
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: lowercase;
+    }
+    .copy-btn {
+      background: transparent;
+      border: 1px solid #334155;
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { color: var(--heading); border-color: var(--accent); }
+    pre {
+      margin: 0;
+      padding: 16px;
+      overflow-x: auto;
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+    pre code {
+      background: none;
+      color: #e2e8f0;
+      padding: 0;
+      font-size: 13.5px;
+    }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin: 16px 0 22px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      text-align: left;
+    }
+    th {
+      background: #131f33;
+      color: var(--heading);
+      font-weight: 600;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      color: #cbd5e1;
+      vertical-align: top;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.04); }
+    .pager {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 40px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+    .pager-card {
+      display: flex;
+      flex-direction: column;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      text-decoration: none;
+    }
+    .pager-card:hover { border-color: var(--accent); }
+    .pager-next { text-align: right; }
+    .pager-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .pager-title { font-size: 15px; font-weight: 600; color: var(--accent); }
+    @media (max-width: 860px) {
+      body { grid-template-columns: 1fr; }
+      aside { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      main { padding: 20px 18px 48px; }
+      .pager { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <aside>
-    <a href="${rootPrefix}index.html"><img src="${rootPrefix}assets/djongjs-logo.svg" alt="DjongJS" /></a>
+    <a class="brand" href="${rootPrefix}${isId ? 'id/' : ''}index.html">
+      <img src="${rootPrefix}assets/djongjs-logo-dark.svg" alt="DjongJS" />
+    </a>
+    <div class="nav-label">${isId ? 'Dokumentasi' : 'Documentation'}</div>
     <ul>${nav}</ul>
+    <div class="sidebar-footer">
+      <a href="${rootPrefix}playground.html">Live Playground</a>
+      <a href="https://github.com/sahabatservice/DjongJS" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+    </div>
   </aside>
   <main>
     <div class="topbar">
-      <strong>DjongJS Documentation</strong>
-      <div>
-        <a href="${rootPrefix}playground.html">Live Playground</a>
-        <a href="${enHref}">English</a>
-        <a href="${idHref}">Bahasa Indonesia</a>
+      <div class="topbar-title">DjongJS v0.3.0 / ${escapeHtml(title)}</div>
+      <div class="topbar-actions">
+        <a class="pill${!isId ? ' active' : ''}" href="${enHref}">English</a>
+        <a class="pill${isId ? ' active' : ''}" href="${idHref}">Bahasa Indonesia</a>
+        <a class="pill primary" href="${rootPrefix}playground.html">Live Playground</a>
       </div>
     </div>
     <article>${bodyHtml}</article>
+    ${pagerHtml}
   </main>
+  <script>
+    function copyCode(btn) {
+      var code = btn.closest('.code-block').querySelector('code').innerText;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+        });
+      }
+    }
+  </script>
 </body>
 </html>`;
 }
@@ -134,6 +612,7 @@ fs.mkdirSync(path.join(OUT, 'id'), { recursive: true });
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
 
 fs.copyFileSync(path.join(ROOT, 'assets', 'djongjs-logo.svg'), path.join(OUT, 'assets', 'djongjs-logo.svg'));
+fs.copyFileSync(path.join(ROOT, 'assets', 'djongjs-logo-dark.svg'), path.join(OUT, 'assets', 'djongjs-logo-dark.svg'));
 fs.copyFileSync(path.join(ROOT, 'assets', 'favicon.svg'), path.join(OUT, 'assets', 'favicon.svg'));
 
 // Build both English (root) and Indonesian (id/) static HTML documentation pages
@@ -147,11 +626,12 @@ for (const doc of DOCS) {
   );
   fs.writeFileSync(
     path.join(OUT, 'id', `${doc.slug}.html`),
-    pageShell({ title: doc.title, lang: 'id', activeSlug: doc.slug, bodyHtml: renderMarkdown(idMd), rootPrefix: '../' })
+    pageShell({ title: doc.titleId, lang: 'id', activeSlug: doc.slug, bodyHtml: renderMarkdown(idMd), rootPrefix: '../' })
   );
 }
 
-// index.html defaults to getting-started
+// index.html defaults to getting-started in both root (EN) and id/ (ID)
 fs.copyFileSync(path.join(OUT, 'getting-started.html'), path.join(OUT, 'index.html'));
+fs.copyFileSync(path.join(OUT, 'id', 'getting-started.html'), path.join(OUT, 'id', 'index.html'));
 fs.writeFileSync(path.join(OUT, 'playground.html'), renderPlayground({ homeHref: './index.html', faviconHref: './assets/favicon.svg' }));
 console.log(`[DjongJS] Static GitHub Pages site built in ${OUT}`);

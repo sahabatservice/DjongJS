@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" width="500" height="120" role="img" aria-label="DjongJS Logo">
+  <defs>
+    <linearGradient id="sailGradDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#0284C7" />
+    </linearGradient>
+    <linearGradient id="hullGradDark" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+  </defs>
+
+  <!-- Badge background -->
+  <rect x="6" y="10" width="100" height="100" rx="22" fill="#0F172A" stroke="#334155" stroke-width="2" />
+
+  <!-- Main Nusantara Djong sails -->
+  <path d="M52 24 L82 66 L52 66 Z" fill="url(#sailGradDark)" />
+  <path d="M46 34 L46 66 L26 66 Z" fill="#7DD3FC" opacity="0.9" />
+
+  <!-- Multi-layered Djong hull -->
+  <path d="M20 72 L92 72 L82 88 L30 88 Z" fill="#E2E8F0" />
+  <path d="M26 78 L86 78" stroke="url(#hullGradDark)" stroke-width="2.5" stroke-linecap="round" />
+
+  <!-- Ocean wave -->
+  <path d="M18 95 Q36 89 56 95 T94 95" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" />
+
+  <!-- Wordmark (light text for dark backgrounds) -->
+  <text x="124" y="68" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="44" font-weight="800" fill="#F8FAFC" letter-spacing="-1">
+    Djong<tspan fill="#38BDF8">JS</tspan>
+  </text>
+  <text x="126" y="92" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="12.5" font-weight="600" fill="#94A3B8" letter-spacing="0.6">
+    ZERO-DEPENDENCY FULL-STACK FRAMEWORK
+  </text>
+</svg>
