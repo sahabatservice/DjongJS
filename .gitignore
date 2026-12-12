@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Secrets & env
+.env
+.env.*
+*.pem
+*.key
+
+# Local data & databases
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+examples/**/data.json
+
+# Build output & generated files
+dist-site/
+djong.d.ts
+jong.d.ts
+coverage/
+
+# Logs & temp
+*.log
+*.tmp
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

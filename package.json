@@ -1,0 +1,45 @@
+﻿{
+  "name": "djongjs",
+  "version": "0.3.0",
+  "description": "Zero-dependency, batteries-included full-stack reactive JavaScript framework — everything Node, React, and Next forgot to include.",
+  "type": "module",
+  "main": "./src/index.js",
+  "files": [
+    "assets/",
+    "bin/",
+    "src/",
+    "docs/",
+    "README.md",
+    "README.id.md",
+    "LICENSE",
+    "CONTRIBUTING.md"
+  ],
+  "exports": {
+    ".": "./src/index.js",
+    "./ui": "./src/ui/index.js",
+    "./client": "./src/ui/client.js"
+  },
+  "bin": {
+    "djong": "./bin/djong.js"
+  },
+  "scripts": {
+    "dev": "node ./bin/djong.js dev examples/todo-live/app.js",
+    "test": "node ./bin/djong.js test",
+    "routes": "node ./bin/djong.js routes examples/todo-live/app.js",
+    "codegen": "node ./bin/djong.js codegen examples/todo-live/app.js",
+    "build:docs": "node ./scripts/build-pages.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "keywords": [
+    "framework",
+    "fullstack",
+    "reactive",
+    "signals",
+    "zero-dependency",
+    "realtime",
+    "rpc"
+  ],
+  "license": "MIT"
+}
