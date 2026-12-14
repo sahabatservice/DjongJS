@@ -24,6 +24,7 @@
   },
   "scripts": {
     "dev": "node ./bin/djong.js dev examples/todo-live/app.js",
+    "check": "node ./scripts/check.js",
     "test": "node ./bin/djong.js test",
     "routes": "node ./bin/djong.js routes examples/todo-live/app.js",
     "codegen": "node ./bin/djong.js codegen examples/todo-live/app.js",
