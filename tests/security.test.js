@@ -63,6 +63,12 @@ describe('DjongJS security & 20-year Web-Standard runtime', () => {
       headers: { Origin: url, Host: host },
     });
     assert.equal(good.status, 200);
+
+    const cookieMissingOrigin = await fetch(`${url}/transfer`, {
+      method: 'POST',
+      headers: { Host: host, Cookie: 'djong_session=test' },
+    });
+    assert.equal(cookieMissingOrigin.status, 403);
   });
 
   it('runs via Web-Standard app.fetch(Request) without a TCP server', async () => {

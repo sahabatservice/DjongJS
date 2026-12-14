@@ -23,7 +23,7 @@ export function registerDbDriver(scheme, factory) {
  * @returns {string[]} Array of supported database scheme names.
  */
 export function listRegisteredDrivers() {
-  return ['json', 'memory', 'sqlite', 'http+sql', ...customDrivers.keys()];
+  return ['json', 'memory', 'sqlite', 'http+sql', 'https+sql', ...customDrivers.keys()];
 }
 
 // Helpful package suggestions shown when a known external scheme has no registered driver.
@@ -114,6 +114,9 @@ export async function connectDatabase(uri, options = {}) {
 
   // 3. Built-in Zero-Dependency HTTP SQL Bridge (ClickHouse, Turso/LibSQL HTTP, PostgREST, D1)
   if (scheme === 'http+sql' || scheme === 'https+sql') {
+    if (scheme === 'http+sql' && options.allowInsecureHttp !== true) {
+      throw new Error('http+sql:// is insecure. Use https+sql://, or set allowInsecureHttp: true explicitly.');
+    }
     // Strip '+sql' so fetch receives a standard http:// or https:// endpoint URL.
     const endpoint = uri.replace(/\+sql:\/\//, '://');
     const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };

@@ -9,6 +9,27 @@ describe('DjongJS AI-Era features (MCP Server, llms.txt, Structured AI)', () => 
     globalThis.fetch = origFetch;
   });
 
+  it('requires explicit authentication or public opt-in for MCP', async () => {
+    const protectedApp = createApp();
+    protectedApp.enableMcp();
+    const protectedClient = createTestClient(protectedApp);
+    const protectedRes = await protectedClient.post('/__djong/mcp', {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/list',
+    });
+    assert.equal(protectedRes.status, 403);
+
+    const publicApp = createApp();
+    publicApp.enableMcp({ allowPublic: true });
+    const publicRes = await createTestClient(publicApp).post('/__djong/mcp', {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/list',
+    });
+    assert.equal(publicRes.status, 200);
+  });
+
   it('exposes app.action() as a Stateless HTTP MCP Server with authToken and /__djong/llms.txt', async () => {
     const app = createApp({ name: 'MCP Store' });
     app.enableMcp({ authToken: 'mcp-secret' });

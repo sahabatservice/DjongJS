@@ -164,9 +164,10 @@ export function csrfProtection(options = {}) {
     }
 
     const origin = ctx.req.headers?.origin;
+    const referer = ctx.req.headers?.referer;
     const host = ctx.req.headers?.host;
 
-    // Validate Origin when present; non-browser clients (e.g., server-to-server calls) typically omit it.
+    // Validate Origin or Referer when present.
     if (origin) {
       let originHost = '';
       try {
@@ -180,6 +181,33 @@ export function csrfProtection(options = {}) {
         ctx.json({ ok: false, error: 'CSRF check failed: Origin mismatch' }, 403);
         return;
       }
+    } else if (referer) {
+      let refererHost = '';
+      try {
+        refererHost = new URL(referer).host;
+      } catch {
+        ctx.json({ ok: false, error: 'Invalid Referer header' }, 403);
+        return;
+      }
+      const isAllowed = allowedOrigins
+        ? allowedOrigins.some((allowed) => {
+            try {
+              return new URL(allowed).host === refererHost;
+            } catch {
+              return false;
+            }
+          })
+        : refererHost === host;
+      if (!isAllowed) {
+        ctx.json({ ok: false, error: 'CSRF check failed: Referer mismatch' }, 403);
+        return;
+      }
+    } else if (
+      !options.allowMissingOrigin &&
+      ctx.req.headers?.cookie
+    ) {
+      ctx.json({ ok: false, error: 'CSRF check failed: Missing Origin header' }, 403);
+      return;
     }
 
     await next();
