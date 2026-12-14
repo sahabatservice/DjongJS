@@ -38,6 +38,9 @@ jobs:
       - name: Check JavaScript syntax
         run: npm run check
 
+      - name: Check VS Code extension syntax
+        run: npm run check:editor
+
       - name: Check public API entry points
         run: npm run api:check
 

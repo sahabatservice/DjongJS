@@ -202,21 +202,53 @@ DjongJS Environment Info:
   process.exit(0);
 } else if (cmd === 'doctor') {
   const major = Number(process.versions.node.split('.')[0]);
-  console.log('[DjongJS Doctor]');
-  console.log(`  [${major >= 22 ? 'PASS' : 'FAIL'}] Node.js >= 22 (${process.version})`);
+  const json = args.includes('--json');
+  const checks = [
+    {
+      id: 'node-version',
+      status: major >= 22 ? 'pass' : 'fail',
+      message: `Node.js >= 22 (${process.version})`,
+    },
+  ];
+  if (!json) console.log('[DjongJS Doctor]');
+  if (!json) console.log(`  [${major >= 22 ? 'PASS' : 'FAIL'}] Node.js >= 22 (${process.version})`);
   const hasSecret = Boolean(process.env.DJONG_SECRET);
-  console.log(`  [${hasSecret ? 'PASS' : 'WARN'}] DJONG_SECRET ${hasSecret ? 'is set' : 'is not set (required in production)'}`);
+  checks.push({
+    id: 'production-secret',
+    status: hasSecret ? 'pass' : 'warn',
+    message: hasSecret ? 'DJONG_SECRET is set' : 'DJONG_SECRET is not set (required in production)',
+  });
+  if (!json) console.log(`  [${hasSecret ? 'PASS' : 'WARN'}] DJONG_SECRET ${hasSecret ? 'is set' : 'is not set (required in production)'}`);
   const entryPath = path.resolve(process.cwd(), target);
   if (fs.existsSync(entryPath)) {
     process.env.DJONG_INSPECT_ONLY = '1';
-    const mod = await import(pathToFileURL(entryPath).href);
-    const app = mod.app || mod.default;
-    if (app && typeof app.inspect === 'function') {
-      const info = app.inspect();
-      console.log(`  [PASS] Loaded "${info.name}" (${info.routes.length} routes, ${info.actions.length} RPC actions, ${info.plugins.length} plugins)`);
+    try {
+      const mod = await import(pathToFileURL(entryPath).href);
+      const app = mod.app || mod.default;
+      if (app && typeof app.inspect === 'function') {
+        const info = app.inspect();
+        const message = `Loaded "${info.name}" (${info.routes.length} routes, ${info.actions.length} RPC actions, ${info.plugins.length} plugins)`;
+        checks.push({ id: 'app-load', status: 'pass', message });
+        if (!json) console.log(`  [PASS] ${message}`);
+      } else {
+        checks.push({ id: 'app-load', status: 'fail', message: 'Entry must export app or default DjongApp instance' });
+        if (!json) console.log('  [FAIL] Entry must export app or default DjongApp instance');
+      }
+    } catch (err) {
+      checks.push({ id: 'app-load', status: 'fail', message: err.message });
+      if (!json) console.log(`  [FAIL] ${err.message}`);
     }
+  } else {
+    checks.push({ id: 'app-load', status: 'warn', message: `Entry file not found: ${target}` });
+    if (!json) console.log(`  [WARN] Entry file not found: ${target}`);
   }
-  process.exit(major >= 22 ? 0 : 1);
+  if (json) {
+    console.log(JSON.stringify({
+      ok: checks.every((check) => check.status !== 'fail'),
+      checks,
+    }, null, 2));
+  }
+  process.exit(checks.every((check) => check.status !== 'fail') && major >= 22 ? 0 : 1);
 } else if (cmd && cmd.startsWith('make:')) {
   const kind = cmd.slice('make:'.length);
   const rawName = args[1];

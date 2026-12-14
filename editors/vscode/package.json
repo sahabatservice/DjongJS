@@ -1,0 +1,62 @@
+{
+  "name": "djongjs-vscode",
+  "displayName": "DjongJS",
+  "description": "DjongJS diagnostics, commands, and snippets.",
+  "version": "0.1.0",
+  "publisher": "sahabatservice",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets",
+    "Linters"
+  ],
+  "activationEvents": [
+    "onLanguage:javascript",
+    "workspaceContains:**/app.js",
+    "workspaceContains:**/package.json"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "djongjs.doctor",
+        "title": "DjongJS: Run Doctor"
+      },
+      {
+        "command": "djongjs.routes",
+        "title": "DjongJS: Inspect Routes"
+      },
+      {
+        "command": "djongjs.test",
+        "title": "DjongJS: Run Tests"
+      },
+      {
+        "command": "djongjs.codegen",
+        "title": "DjongJS: Generate TypeScript Definitions"
+      }
+    ],
+    "configuration": {
+      "title": "DjongJS",
+      "properties": {
+        "djongjs.entryFile": {
+          "type": "string",
+          "default": "app.js",
+          "description": "Application entry file used by DjongJS commands."
+        },
+        "djongjs.diagnostics.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run lightweight DjongJS source diagnostics."
+        }
+      }
+    },
+    "snippets": [
+      {
+        "language": "javascript",
+        "path": "./snippets/javascript.json"
+      }
+    ]
+  }
+}
