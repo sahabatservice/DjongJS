@@ -37,6 +37,7 @@ Usage:
   djong make:plugin <name>    Generate a new reusable plugin in ./plugins/
   djong make:test <name>      Generate a new test file in ./tests/
   djong build:docs            Build static GitHub Pages docs & playground into ./dist-site
+  djong benchmark [requests]  Run an in-process HTTP benchmark and memory check
   djong secret [bytes]        Generate a cryptographically secure hex secret for DJONG_SECRET
   djong doctor [entry.js]     Run pre-flight environment, security, and app checks
   djong info                  Show DjongJS, Node.js, OS, and hardware diagnostics
@@ -159,6 +160,11 @@ if (cmd === 'dev') {
   fs.writeFileSync(outPath, app.generateTypes(), 'utf8');
   console.log(`[DjongJS] Generated TypeScript types at ${outPath}`);
   process.exit(0);
+} else if (cmd === 'benchmark') {
+  const child = spawn(process.execPath, ['--expose-gc', './scripts/benchmark.js', target !== 'app.js' ? target : '5000'], {
+    stdio: 'inherit',
+  });
+  child.on('exit', (code) => process.exit(code ?? 0));
 } else if (cmd === 'test') {
   const testDir = path.resolve(process.cwd(), 'tests');
   const testFiles = fs.existsSync(testDir)
@@ -172,7 +178,7 @@ if (cmd === 'dev') {
     process.exit(1);
   }
   console.log(`[DjongJS] Running ${testFiles.length} test files...`);
-  const child = spawn(process.execPath, ['--test', '--test-reporter=spec', ...testFiles], {
+  const child = spawn(process.execPath, ['--expose-gc', '--test', '--test-reporter=spec', ...testFiles], {
     stdio: 'inherit',
   });
   child.on('exit', (code) => process.exit(code ?? 0));

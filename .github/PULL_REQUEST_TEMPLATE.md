@@ -6,5 +6,6 @@ Describe what this PR changes and why.
 - [ ] JavaScript syntax check passes (`npm run check`)
 - [ ] Tested on local Node.js >= 22 (`npm test`)
 - [ ] Public API and semver impact reviewed (`npm run api:check`)
+- [ ] Benchmark stability checked (`npm run benchmark`)
 - [ ] Security edge cases reviewed (validation, escaping, limits)
 - [ ] Documentation updated (`docs/` and `docs/id/` if applicable)

@@ -43,3 +43,7 @@ jobs:
 
       - name: Run DjongJS test suite
         run: node ./bin/djong.js test
+
+      - name: Run DjongJS benchmark
+        if: runner.os == 'Linux' && matrix.node-version == 22
+        run: npm run benchmark

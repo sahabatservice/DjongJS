@@ -44,6 +44,7 @@
 9. **[Migration Guides](./docs/migration-guides.md)** — Step-by-step migration from Express/Fastify, React + tRPC + Zod, and Next.js.
 10. **[Architecture & Internals](./docs/architecture.md)** — Request lifecycle diagram, lazy battery initialization, and zero-hydration SSR.
 11. **[API Stability & Release Policy](./docs/api-stability.md)** — Stability levels, semver rules, and the deprecation lifecycle.
+12. **[Benchmarking & Stability](./docs/benchmarking.md)** — In-process benchmark output and memory regression gate.
 
 ---
 
