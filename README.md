@@ -46,6 +46,8 @@
 11. **[API Stability & Release Policy](./docs/api-stability.md)** — Stability levels, semver rules, and the deprecation lifecycle.
 12. **[Benchmarking & Stability](./docs/benchmarking.md)** — In-process benchmark output and memory regression gate.
 13. **[VS Code Integration](./editors/vscode/README.md)** — Diagnostics, commands, configuration, and snippets.
+14. **[Governance](./GOVERNANCE.md)** — Maintainer roles, decisions, release authority, and RFC process.
+15. **[Roadmap](./ROADMAP.md)** — Current maturity work and stable 1.0 exit criteria.
 
 ---
 

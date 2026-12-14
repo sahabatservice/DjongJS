@@ -51,6 +51,13 @@ DjongJS/
 
 ## How to Contribute
 
+### Technical Governance
+
+Small fixes and documentation changes use a normal pull request. Significant
+public API, security-default, routing, database, plugin, or release changes
+require an RFC. Copy `rfcs/0000-template.md`, follow
+[GOVERNANCE.md](./GOVERNANCE.md), and open the RFC as a pull request.
+
 ### Adding a New Feature or Battery
 1. Create your module in `src/batteries/` (or `src/core/`).
 2. Export it from `src/index.js`.

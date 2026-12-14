@@ -1,6 +1,10 @@
 ## Summary
 Describe what this PR changes and why.
 
+## Governance
+- [ ] This PR changes no significant public API, security default, routing, database, plugin, or release policy
+- [ ] If it does, an RFC is linked here:
+
 ## Checklist
 - [ ] Zero external dependencies added to `package.json`
 - [ ] JavaScript syntax check passes (`npm run check`)
