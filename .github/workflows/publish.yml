@@ -44,6 +44,9 @@ jobs:
       - name: Check JavaScript syntax
         run: npm run check
 
+      - name: Check public API entry points
+        run: npm run api:check
+
       - name: Run tests before publish
         run: node ./bin/djong.js test
 

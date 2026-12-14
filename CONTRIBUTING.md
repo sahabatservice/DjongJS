@@ -67,5 +67,7 @@ If your feature is domain-specific (e.g., Stripe payments, S3 uploads, custom an
 
 - [ ] Zero external dependencies added
 - [ ] Security edge cases considered (input validation, escaping, limits)
-- [ ] All tests pass (`node ./bin/jong.js test`)
+- [ ] Public API stability and semver impact documented
+- [ ] All tests pass (`npm test`)
+- [ ] Public entry points pass (`npm run api:check`)
 - [ ] Documentation & `README.md` updated
