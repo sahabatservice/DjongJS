@@ -6,6 +6,34 @@ Anyone can extend `DjongJS` with reusable plugins using `app.plugin(pluginDef, o
 
 ---
 
+## Plugin Compatibility Contract
+
+Use `definePlugin()` for published plugins. It records a contract version and
+declares which DjongJS releases the plugin supports:
+
+```js
+import { definePlugin } from 'djongjs';
+
+export const auditLogPlugin = definePlugin({
+  name: 'audit-log',
+  compatibility: '^0.3.0',
+  async setup(app, options = {}) {
+    // Register only public, stable DjongJS APIs.
+  },
+  async teardown(app) {
+    // Release timers, connections, or external resources.
+  },
+});
+```
+
+Supported range syntax includes exact versions, caret ranges, and comparisons
+such as `>=0.3.0 <1.0.0`. `app.plugin()` rejects incompatible plugins before setup.
+If setup throws after registering routes, actions, or middleware, DjongJS removes
+the partial plugin registration and calls teardown if available.
+
+Plugin metadata is available through `app.listPlugins()` and includes
+`contractVersion`, `compatibility`, `enabled`, and `builtIn`.
+
 ## 1. Writing a Plugin
 
 A plugin can be either a **named object** `{ name, setup(app, options) }` or a **function** `(app, options) => { ... }`:

@@ -45,15 +45,24 @@ if (packageJson.bin?.djong !== './bin/djong.js') {
   failed = true;
 }
 
+let packageEntry = null;
 for (const [name, target] of entryPoints) {
   if (name === '.' || name === './ui') {
     try {
-      await import(pathToFileURL(path.join(root, target)).href);
+      const module = await import(pathToFileURL(path.join(root, target)).href);
+      if (name === '.') packageEntry = module;
     } catch (error) {
       process.stderr.write(`Cannot load public entry point ${name}: ${error.message}\n`);
       failed = true;
     }
   }
+}
+
+if (packageEntry && packageEntry.DJONG_VERSION !== packageJson.version) {
+  process.stderr.write(
+    `Framework version mismatch: package.json ${packageJson.version} != DJONG_VERSION ${packageEntry.DJONG_VERSION}\n`
+  );
+  failed = true;
 }
 
 if (failed) {

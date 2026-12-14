@@ -256,7 +256,7 @@ DjongJS Environment Info:
     writeGenerated(
       'plugins',
       `${rawName}.js`,
-      `export const ${rawName.replace(/[^a-zA-Z0-9]/g, '_')}Plugin = {\n  name: '${rawName}',\n  async setup(app, options = {}) {\n    app.get('/${rawName}/status', (ctx) => ctx.json({ plugin: '${rawName}', ok: true }));\n    return () => {\n      // Optional teardown cleanup\n    };\n  },\n};\n`
+      `import { definePlugin } from 'djongjs';\n\nexport const ${rawName.replace(/[^a-zA-Z0-9]/g, '_')}Plugin = definePlugin({\n  name: '${rawName}',\n  compatibility: '^0.3.0',\n  async setup(app, options = {}) {\n    app.get('/${rawName}/status', (ctx) => ctx.json({ plugin: '${rawName}', ok: true }));\n    return () => {\n      // Optional teardown cleanup\n    };\n  },\n});\n`
     );
   } else if (kind === 'test') {
     writeGenerated(
