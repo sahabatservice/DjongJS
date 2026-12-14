@@ -85,9 +85,11 @@ export class DjongWS {
   /**
    * Initializes route registrations and active WebSocket client tracking.
    */
-  constructor() {
+  constructor(options = {}) {
     this.routes = new Map();
     this.sockets = new Set();
+    this.allowedOrigins = options.allowedOrigins ? new Set(options.allowedOrigins) : null;
+    this.authorize = options.authorize;
   }
 
   /**
@@ -96,8 +98,8 @@ export class DjongWS {
    * @param {string} pattern - URL pathname to match on HTTP upgrade requests.
    * @param {(ws: { on: Function, send: Function, close: Function }, context: { req: object, query: Record<string, string> }) => void} handler - Handler invoked for each accepted connection.
    */
-  register(pattern, handler) {
-    this.routes.set(pattern, handler);
+  register(pattern, handler, options = {}) {
+    this.routes.set(pattern, { handler, options });
   }
 
   /**
@@ -106,16 +108,50 @@ export class DjongWS {
    * @param {import('node:http').IncomingMessage} req - Incoming HTTP upgrade request.
    * @param {import('node:net').Socket} socket - Raw TCP socket to upgrade.
    */
-  handleUpgrade(req, socket) {
+  async handleUpgrade(req, socket) {
     // Provide a fallback base origin so relative req.url values parse reliably with URL.
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
-    const handler = this.routes.get(url.pathname);
+    const route = this.routes.get(url.pathname);
+    const handler = route?.handler;
     const key = req.headers['sec-websocket-key'];
 
-    if (!handler || !key) {
+    if (!route || !handler || !key) {
       socket.write('HTTP/1.1 404 Not Found\r\n\r\n');
       socket.destroy();
       return;
+    }
+
+    const origin = req.headers.origin;
+    if (origin) {
+      let originUrl = null;
+      try {
+        originUrl = new URL(origin);
+      } catch {
+        socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+        socket.destroy();
+        return;
+      }
+      const allowedOrigins = route.options.allowedOrigins
+        ? new Set(route.options.allowedOrigins)
+        : this.allowedOrigins;
+      const allowed = allowedOrigins
+        ? allowedOrigins.has(origin)
+        : originUrl.host === req.headers.host;
+      if (!allowed) {
+        socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+        socket.destroy();
+        return;
+      }
+    }
+
+    const authorize = route.options.authorize ?? this.authorize;
+    if (authorize) {
+      const accepted = await authorize(req, Object.fromEntries(url.searchParams.entries()));
+      if (accepted !== true) {
+        socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+        socket.destroy();
+        return;
+      }
     }
 
     const accept = crypto

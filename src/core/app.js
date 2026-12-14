@@ -3,6 +3,7 @@ import net from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -26,6 +27,9 @@ import { DjongWS } from '../batteries/ws.js';
 import { parseBodyByContentType } from '../batteries/upload.js';
 import { applyDefaultPlugins } from '../plugins/defaults.js';
 import { renderPage } from '../ui/ssr.js';
+import { DJONG_PLUGIN_CONTRACT_VERSION, definePlugin, satisfiesDjongVersion } from '../plugins/contract.js';
+
+export const DJONG_VERSION = '0.3.0';
 
 // Short TCP probe used during port discovery to check if an address is already bound.
 function isPortTakenOnHost(port, host) {
@@ -147,6 +151,7 @@ export class DjongApp {
    */
   constructor(options = {}) {
     this.name = options.name ?? 'DjongJS App';
+    this.version = DJONG_VERSION;
     this.maxBodyBytes = options.maxBodyBytes ?? 1024 * 1024;
     this.maxUploadBytes = options.maxUploadBytes ?? 10 * 1024 * 1024;
     this._options = options;
@@ -233,7 +238,12 @@ export class DjongApp {
    * @returns {LiveHub} The SSE LiveHub instance.
    */
   get live() {
-    if (!this._live) this._live = new LiveHub();
+    if (!this._live) {
+      this._live = new LiveHub({
+        authorize: this._options.liveAuthorize,
+        allowedOrigins: this._options.allowedOrigins,
+      });
+    }
     return this._live;
   }
 
@@ -243,7 +253,12 @@ export class DjongApp {
    * @returns {DjongWS} The DjongWS hub instance.
    */
   get wsHub() {
-    if (!this._ws) this._ws = new DjongWS();
+    if (!this._ws) {
+      this._ws = new DjongWS({
+        allowedOrigins: this._options.allowedOrigins,
+        authorize: this._options.wsAuthorize,
+      });
+    }
     return this._ws;
   }
 
@@ -254,8 +269,8 @@ export class DjongApp {
    * @param {Function} handler - WebSocket connection handler.
    * @returns {DjongApp} The app instance for chaining.
    */
-  ws(pattern, handler) {
-    this.wsHub.register(pattern, handler);
+  ws(pattern, handler, options = {}) {
+    this.wsHub.register(pattern, handler, options);
     return this;
   }
 
@@ -335,12 +350,26 @@ export class DjongApp {
    * @returns {Promise<DjongApp>} The app instance for chaining.
    */
   async plugin(pluginDef, options = {}) {
+    if (pluginDef && typeof pluginDef === 'object' && !pluginDef.contractVersion && pluginDef.name) {
+      pluginDef = definePlugin(pluginDef);
+    }
+
     const isObj = pluginDef && typeof pluginDef === 'object';
     const name = isObj ? pluginDef.name : pluginDef?.name || `plugin-${this.plugins.length + 1}`;
     const setup = isObj ? pluginDef.setup : pluginDef;
 
     if (typeof setup !== 'function') {
       throw new Error(`Invalid plugin "${name}": expected a function or { name, setup() }`);
+    }
+    const compatibility = isObj ? (pluginDef.compatibility ?? '*') : '*';
+    try {
+      if (!satisfiesDjongVersion(this.version, compatibility)) {
+        throw new Error(
+          `Plugin "${name}" requires DjongJS ${compatibility}, but this app uses ${this.version}`
+        );
+      }
+    } catch (err) {
+      throw err;
     }
     // Skip duplicate registration so plugin installation stays idempotent.
     if (this.pluginRegistry.has(name)) {
@@ -351,6 +380,8 @@ export class DjongApp {
       name,
       enabled: true,
       builtIn: Boolean(isObj && pluginDef.builtIn),
+      contractVersion: isObj ? (pluginDef.contractVersion ?? null) : null,
+      compatibility,
       teardown: isObj && typeof pluginDef.teardown === 'function' ? pluginDef.teardown : null,
     };
     this.pluginRegistry.set(name, entry);
@@ -366,6 +397,18 @@ export class DjongApp {
       }
     } catch (err) {
       // Roll back registry state on failed setup so partial registrations do not linger.
+      this.middlewares = this.middlewares.filter((mw) => mw._pluginName !== name);
+      this.router.routes = this.router.routes.filter((r) => r._pluginName !== name);
+      for (const [actionName, actionEntry] of this.actions.entries()) {
+        if (actionEntry._pluginName === name) this.actions.delete(actionName);
+      }
+      if (typeof entry.teardown === 'function') {
+        try {
+          await entry.teardown(this);
+        } catch {
+          // Preserve the setup error as the primary failure.
+        }
+      }
       this.pluginRegistry.delete(name);
       this.plugins = this.plugins.filter((p) => p !== name);
       throw err;
@@ -438,6 +481,8 @@ export class DjongApp {
       name: p.name,
       enabled: p.enabled,
       builtIn: p.builtIn,
+      contractVersion: p.contractVersion,
+      compatibility: p.compatibility,
     }));
   }
 
@@ -798,7 +843,12 @@ export class DjongApp {
       },
       clearCookie(name) {
         // Expire cookie using HttpOnly and SameSite=Lax flags matching session cookies.
-        res.setHeader('Set-Cookie', `${name}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+        const isProduction = process.env.DJONG_ENV === 'production' || process.env.NODE_ENV === 'production';
+        const secure = app._options.secureCookie ?? isProduction;
+        res.setHeader(
+          'Set-Cookie',
+          `${name}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure ? '; Secure' : ''}`
+        );
       },
       redirect(location, status = 302) {
         if (res.writableEnded) return;
@@ -856,7 +906,8 @@ export class DjongApp {
 
     // Built-in realtime SSE endpoint
     if (req.method === 'GET' && pathname === '/__djong/live') {
-      this.live.handleSSE(req, res);
+      const ctx = this._createContext(req, res, {}, query);
+      await this._runPipeline(ctx, () => this.live.handleSSE(req, res));
       return;
     }
 
@@ -902,19 +953,23 @@ export class DjongApp {
     // Built-in Stateless HTTP MCP Server (/__djong/mcp)
     if (req.method === 'POST' && pathname === '/__djong/mcp' && this._mcpOptions) {
       const ctx = this._createContext(req, res, {}, query);
-      // Require Bearer authentication before reading or executing MCP requests when configured.
-      if (this._mcpOptions.authToken) {
-        const expected = `Bearer ${this._mcpOptions.authToken}`;
-        const provided = String(req.headers?.authorization || '');
-        if (provided !== expected) {
-          ctx.json({ ok: false, error: 'Unauthorized MCP client' }, 401);
-          return;
-        }
-      }
       try {
-        const rpcBody = await readJsonBody(req, this.maxBodyBytes);
-        const mcpReply = await handleMcpRequest(this, rpcBody, ctx);
-        ctx.json(mcpReply);
+        await this._runPipeline(ctx, async () => {
+          if (this._mcpOptions.authToken) {
+            const expected = Buffer.from(`Bearer ${this._mcpOptions.authToken}`, 'utf8');
+            const provided = Buffer.from(String(req.headers?.authorization || ''), 'utf8');
+            if (expected.length !== provided.length || !crypto.timingSafeEqual(expected, provided)) {
+              ctx.json({ ok: false, error: 'Unauthorized MCP client' }, 401);
+              return;
+            }
+          } else if (this._mcpOptions.allowPublic !== true) {
+            ctx.json({ ok: false, error: 'MCP requires authToken or allowPublic: true' }, 403);
+            return;
+          }
+          const rpcBody = await readJsonBody(req, this.maxBodyBytes);
+          const mcpReply = await handleMcpRequest(this, rpcBody, ctx);
+          ctx.json(mcpReply);
+        });
       } catch (err) {
         ctx.json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: err.message } }, err.statusCode ?? 400);
       }

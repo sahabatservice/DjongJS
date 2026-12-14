@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { createApp, rateLimit, parseMultipartBuffer, createTestClient } from '../src/index.js';
+import { createApp, rateLimit, parseMultipartBuffer, createTestClient, DjongWS, LiveHub } from '../src/index.js';
 
 describe('DjongJS default security hardening', () => {
   it('enables secureHeaders() automatically by default and allows autoSecurity: false', async () => {
@@ -69,5 +69,58 @@ describe('DjongJS default security hardening', () => {
       () => parseMultipartBuffer(buf, boundary, 1024 * 1024, 3),
       /exceeds max parts limit/
     );
+  });
+
+  it('defaults session cookies to Secure in production', () => {
+    const app = createApp({ secret: 'security-test-secret' });
+    const previous = process.env.DJONG_ENV;
+    process.env.DJONG_ENV = 'production';
+    try {
+      const cookie = app.auth.sessionCookie('djong_session', { userId: 'u1' });
+      assert.match(cookie, /HttpOnly/);
+      assert.match(cookie, /SameSite=Lax/);
+      assert.match(cookie, /Secure/);
+    } finally {
+      if (previous === undefined) delete process.env.DJONG_ENV;
+      else process.env.DJONG_ENV = previous;
+    }
+  });
+
+  it('blocks cross-origin SSE and WebSocket connections by default', async () => {
+    const live = new LiveHub();
+    let status = null;
+    const fakeRes = {
+      writeHead(code) { status = code; },
+      end() {},
+      write() {},
+    };
+    await live.handleSSE(
+      { headers: { origin: 'https://evil.example', host: 'djongjs.dev' } },
+      fakeRes
+    );
+    assert.equal(status, 403);
+
+    const ws = new DjongWS();
+    let response = '';
+    const fakeSocket = {
+      destroyed: false,
+      writableEnded: false,
+      write(chunk) { response += chunk; },
+      destroy() { this.destroyed = true; },
+      on() {},
+    };
+    ws.register('/chat', () => {});
+    await ws.handleUpgrade(
+      {
+        url: '/chat',
+        headers: {
+          host: 'djongjs.dev',
+          origin: 'https://evil.example',
+          'sec-websocket-key': 'test-key',
+        },
+      },
+      fakeSocket
+    );
+    assert.match(response, /^HTTP\/1\.1 403 Forbidden/);
   });
 });

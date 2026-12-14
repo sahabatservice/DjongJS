@@ -43,6 +43,11 @@
 8. **[Deployment & Production Guide](./docs/deployment.md)** — Production env vars, Docker, Nginx SSE config, Edge/Serverless `app.fetch`, and health/metrics probes.
 9. **[Migration Guides](./docs/migration-guides.md)** — Step-by-step migration from Express/Fastify, React + tRPC + Zod, and Next.js.
 10. **[Architecture & Internals](./docs/architecture.md)** — Request lifecycle diagram, lazy battery initialization, and zero-hydration SSR.
+11. **[API Stability & Release Policy](./docs/api-stability.md)** — Stability levels, semver rules, and the deprecation lifecycle.
+12. **[Benchmarking & Stability](./docs/benchmarking.md)** — In-process benchmark output and memory regression gate.
+13. **[VS Code Integration](./editors/vscode/README.md)** — Diagnostics, commands, configuration, and snippets.
+14. **[Governance](./GOVERNANCE.md)** — Maintainer roles, decisions, release authority, and RFC process.
+15. **[Roadmap](./ROADMAP.md)** — Current maturity work and stable 1.0 exit criteria.
 
 ---
 

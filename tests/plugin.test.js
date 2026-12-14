@@ -1,6 +1,6 @@
 ﻿import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { createApp, s } from '../src/index.js';
+import { createApp, s, definePlugin, satisfiesDjongVersion } from '../src/index.js';
 
 describe('DjongJS plugin & extension system', () => {
   const apps = [];
@@ -9,6 +9,61 @@ describe('DjongJS plugin & extension system', () => {
     while (apps.length) {
       await apps.pop().close();
     }
+  });
+
+  it('validates plugin contracts and rolls back partial setup', async () => {
+    const app = createApp();
+    apps.push(app);
+
+    assert.equal(satisfiesDjongVersion('0.3.0', '^0.3.0'), true);
+    assert.equal(satisfiesDjongVersion('0.4.0', '^0.3.0'), false);
+    assert.equal(satisfiesDjongVersion('0.3.0', '>=0.2.0 <0.4.0'), true);
+
+    const compatible = definePlugin({
+      name: 'contract-plugin',
+      compatibility: '^0.3.0',
+      setup(instance) {
+        instance.get('/contract/status', (ctx) => ctx.json({ ok: true }));
+        return () => {};
+      },
+    });
+
+    await app.plugin(compatible);
+    assert.deepEqual(app.listPlugins()[0], {
+      name: 'contract-plugin',
+      enabled: true,
+      builtIn: false,
+      contractVersion: 1,
+      compatibility: '^0.3.0',
+    });
+
+    const incompatible = definePlugin({
+      name: 'incompatible-plugin',
+      compatibility: '>=1.0.0',
+      setup() {},
+    });
+    await assert.rejects(
+      () => app.plugin(incompatible),
+      /requires DjongJS >=1\.0\.0/
+    );
+
+    let teardownCalled = false;
+    await assert.rejects(
+      () => app.plugin({
+        name: 'broken-plugin',
+        setup(instance) {
+          instance.get('/broken-plugin', (ctx) => ctx.json({ ok: true }));
+          throw new Error('setup failed');
+        },
+        teardown() {
+          teardownCalled = true;
+        },
+      }),
+      /setup failed/
+    );
+    assert.equal(teardownCalled, true);
+    assert.equal(app.listPlugins().some((plugin) => plugin.name === 'broken-plugin'), false);
+    assert.equal((await app.fetch(new Request('https://djongjs.dev/broken-plugin'))).status, 404);
   });
 
   it('registers, toggles (disable/enable), and unplugs plugins with teardown', async () => {

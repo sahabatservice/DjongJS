@@ -11,6 +11,7 @@ export { Router } from './core/router.js';
 export { loadFileRoutes } from './core/file-router.js';
 export { generateTypeDefs, renderApiDocs } from './core/codegen.js';
 export { renderStudio } from './core/studio.js';
+export { DJONG_VERSION } from './core/app.js';
 export { renderPlayground } from './core/playground.js';
 export { handleMcpRequest, listMcpTools, renderLlmsTxt } from './core/mcp.js';
 export { createTestClient } from './core/testing.js';
@@ -51,6 +52,11 @@ export {
   defaultPlugins,
   applyDefaultPlugins,
 } from './plugins/defaults.js';
+export {
+  DJONG_PLUGIN_CONTRACT_VERSION,
+  definePlugin,
+  satisfiesDjongVersion,
+} from './plugins/contract.js';
 
 // Isomorphic reactive signals and SSR rendering utilities
 export { signal, effect, computed, createRoot, renderPage, escapeHtml, html, raw } from './ui/index.js';
