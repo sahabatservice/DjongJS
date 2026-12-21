@@ -6,9 +6,11 @@ export class LiveHub {
   /**
    * Initializes the SSE client set and lazy heartbeat timer reference.
    */
-  constructor() {
+  constructor(options = {}) {
     this.clients = new Set();
     this._heartbeat = null;
+    this.authorize = options.authorize;
+    this.allowedOrigins = options.allowedOrigins ? new Set(options.allowedOrigins) : null;
   }
 
   /**
@@ -34,7 +36,37 @@ export class LiveHub {
   /**
    * Upgrades an HTTP response to an SSE stream, sends optional initial events, and tracks the client.
    */
-  handleSSE(req, res, initialEvents = []) {
+  async handleSSE(req, res, initialEvents = []) {
+    const origin = req.headers?.origin;
+    const host = req.headers?.host;
+    if (origin) {
+      let originHost = '';
+      try {
+        originHost = new URL(origin).host;
+      } catch {
+        res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'Invalid Origin header' }));
+        return;
+      }
+      const allowed = this.allowedOrigins
+        ? this.allowedOrigins.has(origin)
+        : originHost === host;
+      if (!allowed) {
+        res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'SSE Origin mismatch' }));
+        return;
+      }
+    }
+
+    if (this.authorize) {
+      const accepted = await this.authorize(req);
+      if (accepted !== true) {
+        res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'Unauthorized SSE client' }));
+        return;
+      }
+    }
+
     res.writeHead(200, {
       'Content-Type': 'text/event-stream; charset=utf-8',
       // Prevent intermediaries from caching or buffering/transforming the event stream.

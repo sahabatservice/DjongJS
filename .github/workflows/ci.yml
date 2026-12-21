@@ -6,13 +6,22 @@ on:
   pull_request:
     branches: [main, master]
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        node-version: [22]
+        node-version: [22, 24]
 
     steps:
       - name: Checkout repository
@@ -23,5 +32,21 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
 
+      - name: Verify package contents
+        run: npm pack --dry-run --json
+
+      - name: Check JavaScript syntax
+        run: npm run check
+
+      - name: Check VS Code extension syntax
+        run: npm run check:editor
+
+      - name: Check public API entry points
+        run: npm run api:check
+
       - name: Run DjongJS test suite
         run: node ./bin/djong.js test
+
+      - name: Run DjongJS benchmark
+        if: runner.os == 'Linux' && matrix.node-version == 22
+        run: npm run benchmark

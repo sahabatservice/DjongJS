@@ -32,10 +32,10 @@ describe('DjongJS universal database adapters', () => {
     assert.equal(await memConn.ping(), true);
   });
 
-  it('connects to HTTP SQL databases via http+sql:// using native fetch', async () => {
+  it('connects to HTTPS SQL databases via https+sql:// using native fetch', async () => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async (url, init) => {
-      assert.equal(url, 'http://turso.local/v1/sql');
+      assert.equal(url, 'https://turso.local/v1/sql');
       assert.equal(init.headers.Authorization, 'Bearer secret-tok');
       const body = JSON.parse(init.body);
       assert.equal(body.query, 'SELECT 1 AS n');
@@ -46,12 +46,19 @@ describe('DjongJS universal database adapters', () => {
     };
 
     try {
-      const conn = await connectDatabase('http+sql://turso.local/v1/sql', { token: 'secret-tok' });
+      const conn = await connectDatabase('https+sql://turso.local/v1/sql', { token: 'secret-tok' });
       const rows = await conn.query('SELECT 1 AS n');
       assert.deepEqual(rows, [{ n: 1 }]);
     } finally {
       globalThis.fetch = originalFetch;
     }
+  });
+
+  it('rejects plaintext HTTP SQL by default', async () => {
+    await assert.rejects(
+      () => connectDatabase('http+sql://turso.local/v1/sql', { token: 'secret-tok' }),
+      /http\+sql:\/\/ is insecure/
+    );
   });
 
   it('supports custom drivers (Postgres, MongoDB, Redis, etc.) and closes them cleanly', async () => {

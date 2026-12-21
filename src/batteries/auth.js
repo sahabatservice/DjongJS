@@ -313,6 +313,8 @@ export class DjongAuth {
    */
   sessionCookie(name, payload, opts = {}) {
     const token = this.signToken(payload, opts.maxAge ?? 86400);
+    const isProduction = process.env.DJONG_ENV === 'production' || process.env.NODE_ENV === 'production';
+    const secure = opts.secure ?? isProduction;
     // HttpOnly blocks client-side script access; SameSite=Lax mitigates CSRF on cross-site subrequests.
     const parts = [
       `${name}=${encodeURIComponent(token)}`,
@@ -321,7 +323,7 @@ export class DjongAuth {
       'SameSite=Lax',
       `Max-Age=${opts.maxAge ?? 86400}`,
     ];
-    if (opts.secure) parts.push('Secure');
+    if (secure) parts.push('Secure');
     return parts.join('; ');
   }
 }

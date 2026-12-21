@@ -1,0 +1,32 @@
+name: RFC Proposal
+description: Propose a significant DjongJS API or architecture change
+title: "RFC: "
+labels: ["RFC"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What change is proposed?
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation
+      description: What problem does this solve, and who is affected?
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility impact
+      description: Describe semver, migration, deprecation, security, and plugin impact.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: true

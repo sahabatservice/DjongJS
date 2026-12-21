@@ -1,0 +1,44 @@
+{
+  "Djong App": {
+    "prefix": "djong-app",
+    "body": [
+      "import { createApp } from 'djongjs';",
+      "",
+      "export const app = createApp({ name: '${1:My App}' });",
+      "",
+      "await app.useDefaults();",
+      "",
+      "if (process.env.DJONG_INSPECT_ONLY !== '1') {",
+      "\tawait app.listen(Number(process.env.PORT || 3000));",
+      "}"
+    ],
+    "description": "Create a DjongJS application"
+  },
+  "Djong RPC Action": {
+    "prefix": "djong-action",
+    "body": [
+      "app.action('${1:resource.action}', s.object({",
+      "\t${2:name}: s.string().nonempty(),",
+      "}), async (input, ctx) => {",
+      "\t$0",
+      "});"
+    ],
+    "description": "Create a validated RPC action"
+  },
+  "Djong Plugin": {
+    "prefix": "djong-plugin",
+    "body": [
+      "import { definePlugin } from 'djongjs';",
+      "",
+      "export const ${1:MyPlugin} = definePlugin({",
+      "\tname: '${2:my-plugin}',",
+      "\tcompatibility: '^0.3.0',",
+      "\tsetup(app, options = {}) {",
+      "\t\t$0",
+      "\t},",
+      "\tteardown(app) {},",
+      "});"
+    ],
+    "description": "Create a compatibility-aware DjongJS plugin"
+  }
+}
