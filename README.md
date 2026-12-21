@@ -1,118 +1,158 @@
-﻿**Languages:** **English** | [Bahasa Indonesia](./README.id.md)
+﻿<p align="right"><strong>English</strong> | <a href="./README.id.md">Bahasa Indonesia</a></p>
 
-![DjongJS Logo](./assets/djongjs-logo.svg)
+<div align="center">
 
-# DjongJS (v0.3.0)
+<img src="./assets/djongjs-logo.svg" alt="DjongJS Logo" width="280" />
 
-**Zero-Dependency, Batteries-Included Full-Stack Reactive JavaScript Framework**
+# DjongJS
 
-`DjongJS` unifies everything that has historically been fragmented or missing across **Node.js**, **React.js**, and **Next.js** into one cohesive framework with **0 external dependencies** — running natively on **Windows, macOS, and Linux** (requires only **Node.js >= 22**).
+**Zero-dependency, batteries-included full-stack reactive JavaScript framework for Node.js.**
 
-> **Philosophy — Inspired by the Nusantara *Djong* Ship:** Named after the legendary ocean-going [*Djong*](https://id.wikipedia.org/wiki/Djong_(kapal)) vessels of Maritime Southeast Asia—renowned for their massive capacity, multi-layered hull strength, and construction without iron nails—`DjongJS` is engineered with **zero external dependencies**, defense-in-depth security, and Web-Standard portability to sail reliably for 20+ years.
+[![DjongJS CI](https://github.com/sahabatservice/DjongJS/actions/workflows/ci.yml/badge.svg)](https://github.com/sahabatservice/DjongJS/actions/workflows/ci.yml)
+[![DjongJS Docs](https://github.com/sahabatservice/DjongJS/actions/workflows/pages.yml/badge.svg)](https://sahabatservice.github.io/DjongJS/)
+[![Dependencies: 0](https://img.shields.io/badge/Dependencies-0-16a34a)](./package.json)
+[![Node.js >= 22](https://img.shields.io/badge/Node.js-%3E%3D22-339933)](https://nodejs.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0284c7)](./LICENSE)
 
----
+[Docs](https://sahabatservice.github.io/DjongJS/) &middot;
+[Playground](https://sahabatservice.github.io/DjongJS/playground.html) &middot;
+[Examples](./examples/) &middot;
+[Djong Ecosystem Portal](https://sahabatservice.github.io/)
 
-## Why DjongJS?
-
-| Capability | Node + Express | React + Next.js | **DjongJS** |
-| --- | --- | --- | --- |
-| **External `node_modules`** | Hundreds of MBs | Hundreds of MBs | **0 dependencies (0 KB)** |
-| **Browser Runtime** | N/A | ~45+ KB gzipped (React+Next) | **~2.8 KB gzipped (`/__djong/client.js`)** |
-| **Memory & Startup** | Eager | Heavy build/hydration | **Lazy-initialized batteries** |
-| Zero-API RPC + Schema Validator | Needs tRPC + Zod | Server Actions (no built-in validator) | **Built-in (`app.action` + `s.*`)** |
-| File-Based Routing | Manual | App Router | **Built-in (`app.loadRoutes`)** |
-| Reactive UI without `useEffect` / VDOM | None | Virtual DOM + Hydration | **Fine-grained Signals (`signal`, `computed`, `effect`)** |
-| Offline-First Mutation Queue | Manual | Manual | **Built-in (`callOffline`, `flushOfflineQueue`)** |
-| Realtime Sync (SSE) | Needs Socket.io / Pusher | None | **Built-in (`app.live`, `app.syncCollection`)** |
-| Embedded DB & Native SQLite + Migrations | Needs Prisma / drivers | None | **Built-in (`app.db`, `app.sql`)** |
-| Auth, Security Headers, CSRF & Rate Limit | Needs Auth.js + Helmet + etc. | Extra libraries needed | **Built-in (`app.auth`, `secureHeaders`, `csrfProtection`, `rateLimit`)** |
-| Background Queue, Cron, Cache & i18n | Needs BullMQ + Redis + i18next | None | **Built-in (`app.queue`, `app.cron`, `app.cache`, `app.i18n`)** |
-| Portability (20-Year Standard) | Node-only | Next-only | **Web-Standard `app.fetch(Request)`** |
+</div>
 
 ---
 
-## Documentation (English)
+## Overview & Philosophy
 
-1. **[Getting Started & CLI Reference](./docs/getting-started.md)** — Installation, project structure, CLI commands (`create`, `dev`, `start`, `routes`, `codegen`, `test`), and diagnostic endpoints.
-2. **[Routing, Middlewares & Zero-API RPC](./docs/routing-and-rpc.md)** — Segment router, Next-style file-based routing, `secureHeaders`, `csrfProtection`, `rateLimit`, `static`, `app.action`, and `s.*` schema validator.
-3. **[Reactive UI, SSR & Offline-First Sync](./docs/ui-and-offline.md)** — `signal`, `computed`, `effect`, XSS-safe `html` templates & `raw()`, `ctx.page()` SSR, and `callOffline` / `flushOfflineQueue`.
-4. **[Batteries-Included Backend Reference](./docs/batteries-backend.md)** — `DjongDB`, `DjongSQLite` + migrations, `LiveHub` SSE, `JongAuth`, `JongJobs` queue/cron, `JongCache`, `JongI18n`, and `JongAI`.
-5. **[Security & 20-Year Longevity Architecture](./docs/security-and-longevity.md)** — Defense-in-depth security, Prototype Pollution guard, CSRF, `maxBodyBytes`, and Web-Standard `app.fetch(Request)`.
-6. **[Plugins & Extending DjongJS](./docs/plugins-and-extending.md)** — How to build and share reusable plugins using `app.plugin()`, `unplug()`, and `useDefaults()`.
-7. **[Complete API Reference](./docs/api-reference.md)** — Full signatures and options for `createApp`, `JongApp`, `s.*`, `signal`, `html`, `callOffline`, and all batteries.
-8. **[Deployment & Production Guide](./docs/deployment.md)** — Production env vars, Docker, Nginx SSE config, Edge/Serverless `app.fetch`, and health/metrics probes.
-9. **[Migration Guides](./docs/migration-guides.md)** — Step-by-step migration from Express/Fastify, React + tRPC + Zod, and Next.js.
-10. **[Architecture & Internals](./docs/architecture.md)** — Request lifecycle diagram, lazy battery initialization, and zero-hydration SSR.
-11. **[API Stability & Release Policy](./docs/api-stability.md)** — Stability levels, semver rules, and the deprecation lifecycle.
-12. **[Benchmarking & Stability](./docs/benchmarking.md)** — In-process benchmark output and memory regression gate.
-13. **[VS Code Integration](./editors/vscode/README.md)** — Diagnostics, commands, configuration, and snippets.
-14. **[Governance](./GOVERNANCE.md)** — Maintainer roles, decisions, release authority, and RFC process.
-15. **[Roadmap](./ROADMAP.md)** — Current maturity work and stable 1.0 exit criteria.
+`DjongJS` consolidates HTTP routing, Zero-API RPC, schema validation, fine-grained reactive UI signals, zero-hydration SSR, native SQLite, realtime transport, authentication, observability, and AI/MCP tooling into a single cohesive framework built solely on Node.js standard modules (`>= 22.0.0`) with **0 external dependencies**.
+
+Named after the Nusantara ocean-going [*Djong*](https://id.wikipedia.org/wiki/Djong_(kapal)) vessels—constructed with multi-layered wooden hulls and wooden dowels without iron nails—`DjongJS` avoids external dependency trees, enforces defense-in-depth security by default, and exposes a Web-Standard `app.fetch(Request)` interface designed for long-term portability across Node.js, edge, and serverless runtimes.
 
 ---
 
-## Quick Start (60 Seconds)
+## Quick Start
+
+```js
+import { createApp, s, secureHeaders, rateLimit } from './src/index.js';
+
+const app = createApp({ name: 'DjongJS API' });
+app.use(secureHeaders({ csp: true, hsts: true }));
+app.use(rateLimit({ windowMs: 60_000, max: 120 }));
+app.enableMcp();
+
+app.get('/', (ctx) => ctx.json({ ok: true, message: 'Hello from DjongJS' }));
+
+app.action(
+  'users.greet',
+  s.object({ name: s.string().min(2) }),
+  async (input) => ({ greeting: `Hello, ${input.name}!` })
+);
+
+app.listen(3000);
+```
+
+Run the built-in test suite or start the live example:
 
 ```bash
-# 1. Scaffold a new project
-node ./bin/djong.js create my-app
-
-# 2. Run the full built-in test suite (27/27 tests)
 node ./bin/djong.js test
-
-# 3. Inspect routes, RPC actions, and crons in the demo app
-node ./bin/djong.js routes examples/todo-live/app.js
-
-# 4. Start the demo app with hot file watching
 node ./bin/djong.js dev examples/todo-live/app.js
 ```
 
 ---
 
-## Feature Tracker
+## Built-in Capabilities
 
-| Category | Feature | Status | Module |
-| --- | --- | --- | --- |
-| **Core & Routing** | HTTP Server & Segment Router (`:id`, `*`) | Implemented & Tested | [router.js](./src/core/router.js) |
-| **Core & Routing** | File-Based Routing (`index.js`, `[id].js`, `[...slug].js`) | Implemented & Tested | [file-router.js](./src/core/file-router.js) |
-| **API & Validation** | Zero-API RPC (`app.action` + client `call()`) | Implemented & Tested | [app.js](./src/core/app.js) |
-| **API & Validation** | Built-in Schema Validator (`s.object`, `s.string`, `s.email`, etc.) | Implemented & Tested | [schema.js](./src/core/schema.js) |
-| **UI & Reactivity** | Fine-grained Signals (`signal`, `computed`, `effect`, `createRoot` auto-disposal) | Implemented & Tested | [signals.js](./src/ui/signals.js) |
-| **UI & Reactivity** | XSS-Safe `html` Tagged Template & `raw()` | Implemented & Tested | [ssr.js](./src/ui/ssr.js) |
-| **UI & Reactivity** | Zero-Hydration SSR (`ctx.page`) & Browser Runtime | Implemented & Tested | [client.js](./src/ui/client.js) |
-| **Offline-First** | Offline RPC Queue & Auto-Sync (`callOffline`, `flushOfflineQueue`) | Implemented & Tested | [client.js](./src/ui/client.js) |
-| **Realtime** | Built-in SSE Live Hub (`app.live`) & Native WebSocket (`app.ws`) | Implemented & Tested | [ws.js](./src/batteries/ws.js) |
-| **Uploads & Forms** | Multipart File Upload (`ctx.files`) & URL-Encoded Form Parser (`ctx.form`) | Implemented & Tested | [upload.js](./src/batteries/upload.js) |
-| **Database** | Embedded Reactive JSON DB (`app.db.collection`, `onChange`) | Implemented & Tested | [db.js](./src/batteries/db.js) |
-| **Database** | Native SQLite Adapter, Migrations & ORM-lite `table()` (`DjongSQLite`) | Implemented & Tested | [sqlite.js](./src/batteries/sqlite.js) |
-| **Database** | Universal DB Adapters (`app.connectDb`, `http+sql://`, Postgres/MySQL/Mongo/Redis) | Implemented & Tested | [db-adapters.js](./src/batteries/db-adapters.js) |
-| **Auth & Security** | Password Hashing (`scrypt`) & HMAC-SHA256 Session Tokens | Implemented & Tested | [auth.js](./src/batteries/auth.js) |
-| **Auth & Security** | Security Headers, CSRF, Rate Limit, Body Limit & Prototype Guard | Implemented & Tested | [security.js](./src/batteries/security.js) |
-| **Portability** | Web-Standard `app.fetch(Request)` & Graceful Shutdown | Implemented & Tested | [app.js](./src/core/app.js) |
-| **Extensibility** | Plug/Unplug/Toggle Plugins (`app.plugin`, `unplug`) & Default Plugins (`useDefaults`) | Implemented & Tested | [defaults.js](./src/plugins/defaults.js) |
-| **Jobs & Cron** | Background Job Queue (with Retry) & Cron (`every()`) | Implemented & Tested | [jobs.js](./src/batteries/jobs.js) |
-| **Assets** | Static File Server (`app.static`) + Path-Traversal Guard | Implemented & Tested | [static.js](./src/batteries/static.js) |
-| **AI-Native** | Built-in AI Chat, Streaming, `app.ai.structured()`, MCP Server (`/__djong/mcp`), `/__djong/llms.txt` | Implemented & Tested | [mcp.js](./src/core/mcp.js) |
-| **Global / i18n** | Built-in Localization (`app.i18n`, `ctx.t`, `Accept-Language`) | Implemented & Tested | [i18n.js](./src/batteries/i18n.js) |
-| **Performance** | Built-in TTL Cache (`app.cache.getOrSet`) | Implemented & Tested | [cache.js](./src/batteries/cache.js) |
-| **DX & Docs** | Interactive API Explorer (`/__djong/docs`), Studio (`/__djong/studio`), TS Codegen & `createTestClient` | Implemented & Tested | [studio.js](./src/core/studio.js) |
-| **Performance** | Built-in TTL Cache (`app.cache.getOrSet`) & Gzip Compression (`compress()`) | Implemented & Tested | [compress.js](./src/batteries/compress.js) |
-| **Crypto & 2FA** | AES-256-GCM Encryption & RFC 6238 TOTP 2FA (`DjongCrypto`) | Implemented & Tested | [crypto.js](./src/batteries/crypto.js) |
-| **Observability** | Request Tracing (`X-Request-Id`) & Prometheus Metrics (`createTelemetry`) | Implemented & Tested | [telemetry.js](./src/batteries/telemetry.js) |
-| **Utilities** | `paginate`, `slugify`, `retry`, `pick`, `omit` | Implemented & Tested | [utils.js](./src/batteries/utils.js) |
-| **Events & Webhooks** | Wildcard Pub/Sub (`DjongEvents`) & HMAC-SHA256 Webhooks (`DjongWebhooks`) | Implemented & Tested | [webhooks.js](./src/batteries/webhooks.js) |
-| **Data & Export** | Query/Filter/Sort Engine (`queryData`) & CSV/NDJSON Exporter (`toCsv`, `toNdjson`) | Implemented & Tested | [export.js](./src/batteries/export.js) |
-| **Resilience** | Circuit Breaker (`CircuitBreaker` CLOSED/OPEN/HALF_OPEN) | Implemented & Tested | [resilience.js](./src/batteries/resilience.js) |
-| **Access Control** | Role-Based Access Control (`createRbac`) & Timing-Safe `apiKeyAuth()` | Implemented & Tested | [rbac.js](./src/batteries/rbac.js) |
-| **Config & Env** | Built-in `.env` Loader (`loadEnv`) & Validated Config (`defineConfig`) | Implemented & Tested | [env.js](./src/batteries/env.js) |
-| **Client State & SPA** | Global Store (`createStore`), SPA Router (`createClientRouter`), Components (`h`, `mount`), `createAction` | Implemented & Tested | [client.js](./src/ui/client.js) |
-| **CLI Tooling** | `create`, `dev` (hot watch), `start`, `routes`, `codegen`, `test` | Implemented & Tested | [djong.js](./bin/djong.js) |
+| Domain | Capabilities | Primary APIs / Endpoints |
+| --- | --- | --- |
+| **Core & Routing** | Segment router (`:id`, `*`), file-based routing, Zero-API RPC, fluent schema validator, plug/unplug plugin lifecycle, Web-Standard `app.fetch(Request)` | `createApp`, `app.loadRoutes`, `app.action`, `s.*`, `app.plugin`, `app.useDefaults` |
+| **UI, SSR & Offline** | Fine-grained signals (`signal`, `computed`, `effect`, `createRoot`), XSS-safe `html` templates, zero-hydration SSR, ~2.8 KB browser runtime, offline RPC queue | `ctx.page`, `html`, `raw`, `/__djong/client.js`, `callOffline`, `flushOfflineQueue` |
+| **Security** | SSRF URL guard, per-request CSP Nonce, HSTS, HMAC-SHA256 tokens with `jti` revocation, brute-force login lockout, secret redaction, CSRF, rate limit, RBAC, AES-256-GCM, RFC 6238 TOTP | `isSafeExternalUrl`, `secureHeaders`, `redactSecrets`, `DjongAuth`, `createLoginGuard`, `csrfProtection`, `rateLimit`, `createRbac`, `DjongCrypto` |
+| **Realtime** | Server-Sent Events (SSE) channel hub with DB collection auto-sync, native RFC 6455 WebSocket server | `app.live`, `app.syncCollection`, `/__djong/live`, `app.ws`, `DjongWS` |
+| **AI & MCP** | Multi-provider AI client (chat, streaming, structured output), built-in JSON-RPC 2.0 MCP server, LLM manifest | `app.ai`, `app.ai.structured`, `app.enableMcp()`, `/__djong/mcp`, `/__djong/llms.txt` |
+| **Data & Backend** | Reactive JSON DB, native `node:sqlite` + migrations + `table()`, universal DB adapters, TTL cache, gzip compression, background jobs & cron, i18n, events, HMAC webhooks, CSV/NDJSON export | `app.db`, `app.sql`, `connectDatabase`, `app.cache`, `app.queue`, `app.cron`, `app.i18n`, `DjongEvents`, `DjongWebhooks` |
+| **Telemetry & Prometheus** | Request tracing (`X-Request-Id`), in-flight/latency tracking, Prometheus text exposition endpoint | `createTelemetry`, `metricsPlugin`, `/__djong/metrics` |
+| **Resilience** | `CLOSED` / `OPEN` / `HALF_OPEN` circuit breaker state machine, graceful shutdown | `CircuitBreaker` |
+| **Studio UI & DX** | Built-in Studio dashboard, interactive API explorer, health probe, TypeScript codegen, test client, CLI scaffolding | `/__djong/studio`, `/__djong/docs`, `/__djong/health`, `createTestClient`, `bin/djong.js` |
 
 ---
 
-## Contributing & Community
+## Installation (Windows / macOS / Linux)
 
-Contributions are welcome! Please read our guides before opening a PR:
-- **[CONTRIBUTING.md](./CONTRIBUTING.md)** — Design principles, directory structure, zero-install local setup, and PR checklist.
-- **[CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)** — Community standards.
-- **[LICENSE](./LICENSE)** — MIT License.
+Requires only **Node.js >= 22.0.0** and Git. No `npm install` is needed.
+
+### Windows (PowerShell)
+
+```powershell
+winget install OpenJS.NodeJS.LTS
+git clone https://github.com/sahabatservice/DjongJS.git
+cd DjongJS
+node ./bin/djong.js doctor
+node ./bin/djong.js test
+```
+
+### macOS (Homebrew)
+
+```bash
+brew install node@22
+git clone https://github.com/sahabatservice/DjongJS.git
+cd DjongJS
+node ./bin/djong.js doctor
+node ./bin/djong.js test
+```
+
+### Linux (Ubuntu / Debian)
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt-get install -y nodejs git
+git clone https://github.com/sahabatservice/DjongJS.git
+cd DjongJS
+node ./bin/djong.js doctor
+node ./bin/djong.js test
+```
+
+---
+
+## Documentation & Examples
+
+- **Live Documentation Site:** [sahabatservice.github.io/DjongJS](https://sahabatservice.github.io/DjongJS/)
+- **Interactive Playground:** [sahabatservice.github.io/DjongJS/playground.html](https://sahabatservice.github.io/DjongJS/playground.html)
+- **Live Example App:** [examples/todo-live/app.js](./examples/todo-live/app.js) (`node ./bin/djong.js dev examples/todo-live/app.js`)
+
+| Guide | Description |
+| --- | --- |
+| [Getting Started](./docs/getting-started.md) | Requirements, project scaffolding, CLI commands, and diagnostic endpoints |
+| [Routing & Zero-API RPC](./docs/routing-and-rpc.md) | Segment router, file-based routing, middlewares, `app.action`, and `s.*` |
+| [Reactive UI, SSR & Offline](./docs/ui-and-offline.md) | Signals, XSS-safe `html` templates, `ctx.page()`, and offline queue |
+| [Batteries Backend](./docs/batteries-backend.md) | `DjongDB`, `DjongSQLite`, `LiveHub`, `DjongAuth`, jobs, cache, i18n, and AI |
+| [Security & Longevity](./docs/security-and-longevity.md) | Defense-in-depth guards, SSRF/CSP/HSTS, revocation, and Web-Standard `fetch` |
+| [Plugins & Extending](./docs/plugins-and-extending.md) | Plugin contract, `app.plugin()`, `unplug()`, and `useDefaults()` |
+| [API Reference](./docs/api-reference.md) | Complete signatures for core, UI, and backend modules |
+| [Deployment](./docs/deployment.md) | Production env vars, Docker, Nginx SSE, Edge/Serverless, and probes |
+| [Migration Guides](./docs/migration-guides.md) | Migrating from Express/Fastify, React + tRPC + Zod, and Next.js |
+| [Architecture](./docs/architecture.md) | Request lifecycle, lazy battery initialization, and zero-hydration SSR |
+
+Additional repository references: [API Stability](./docs/api-stability.md), [Benchmarking](./docs/benchmarking.md), [VS Code Extension](./editors/vscode/README.md), [Governance](./GOVERNANCE.md), [Roadmap](./ROADMAP.md), and [Contributing](./CONTRIBUTING.md).
+
+---
+
+## Djong Ecosystem
+
+All projects in the Djong Ecosystem share zero external dependencies and a consistent architectural model. Browse the full matrix and cross-framework benchmarks at the [Djong Ecosystem Portal](https://sahabatservice.github.io/).
+
+| Project | Runtime / Target | External Deps | Links |
+| --- | --- | --- | --- |
+| **DjongJS** *(this repo)* | Node.js >= 22 | `0` | [Docs](https://sahabatservice.github.io/DjongJS/) · [Playground](https://sahabatservice.github.io/DjongJS/playground.html) · [Source](https://github.com/sahabatservice/DjongJS) |
+| **DjongPY** | Python >= 3.11 (ASGI 3.0) | `0` | [Docs](https://sahabatservice.github.io/DjongPY/) · [Playground](https://sahabatservice.github.io/DjongPY/playground.html) · [Source](https://github.com/sahabatservice/DjongPY) |
+| **DjongPHP** | PHP >= 8.1 (PSR-4) | `0` | [Docs](https://sahabatservice.github.io/DjongPHP/) · [Playground](https://sahabatservice.github.io/DjongPHP/playground.html) · [Source](https://github.com/sahabatservice/DjongPHP) |
+| **DjongNET** | .NET 9 (Pure BCL) | `0` | [Docs](https://sahabatservice.github.io/DjongNET/) · [Playground](https://sahabatservice.github.io/DjongNET/playground.html) · [Source](https://github.com/sahabatservice/DjongNET) |
+| **DjongGO** | Go >= 1.23 (`http.Handler`) | `0` | [Docs](https://sahabatservice.github.io/DjongGO/) · [Playground](https://sahabatservice.github.io/DjongGO/playground.html) · [Source](https://github.com/sahabatservice/DjongGO) |
+| **DjongRS** | Rust 2021 (Pure `std`) | `0` | [Docs](https://sahabatservice.github.io/DjongRS/) · [Playground](https://sahabatservice.github.io/DjongRS/playground.html) · [Source](https://github.com/sahabatservice/DjongRS) |
+| **DjongLang** | `.djong` Language (JS/Py/C11) | `0` | [Docs](https://sahabatservice.github.io/DjongLang/) · [Playground](https://sahabatservice.github.io/DjongLang/playground.html) · [Source](https://github.com/sahabatservice/DjongLang) |
+
+---
+
+## License
+
+Released under the [MIT License](./LICENSE).
