@@ -26,6 +26,27 @@ const DOCS = [
   { slug: 'architecture', title: 'Architecture', titleId: 'Arsitektur' },
 ];
 
+const CURRENT_FRAMEWORK = 'DjongJS';
+const ECOSYSTEM = [
+  { name: 'DjongJS', repo: 'DjongJS', stack: 'Node.js 22+ & Signals' },
+  { name: 'DjongPY', repo: 'DjongPY', stack: 'Python 3.11+ & ASGI 3.0' },
+  { name: 'DjongPHP', repo: 'DjongPHP', stack: 'PHP 8.1+ & 0 Composer' },
+  { name: 'DjongNET', repo: 'DjongNET', stack: '.NET 9 & 0 NuGet' },
+  { name: 'DjongGO', repo: 'DjongGO', stack: 'Go & Single Binary' },
+  { name: 'DjongRS', repo: 'DjongRS', stack: 'Rust & Pure std' },
+];
+
+/**
+ * Returns the live GitHub Pages URL for a Djong ecosystem framework in the requested language.
+ *
+ * @param {string} repo
+ * @param {boolean} isId
+ * @returns {string}
+ */
+function ecosystemUrl(repo, isId) {
+  return `https://sahabatservice.github.io/${repo}/${isId ? 'id/' : ''}`;
+}
+
 /**
  * Generates a URL-safe anchor slug from heading text.
  *
@@ -272,6 +293,29 @@ function pageShell({ title, lang, activeSlug, bodyHtml, rootPrefix }) {
     ${prevDoc ? `<a class="pager-card" href="${prevHref}"><span class="pager-label">${isId ? 'Sebelumnya' : 'Previous'}</span><span class="pager-title">${escapeHtml(isId ? prevDoc.titleId : prevDoc.title)}</span></a>` : '<span></span>'}
     ${nextDoc ? `<a class="pager-card pager-next" href="${nextHref}"><span class="pager-label">${isId ? 'Selanjutnya' : 'Next'}</span><span class="pager-title">${escapeHtml(isId ? nextDoc.titleId : nextDoc.title)}</span></a>` : '<span></span>'}
   </nav>`;
+
+  const ecoSwitcherHtml = `<div class="eco-switcher">
+    <div class="nav-label">${isId ? 'Ekosistem Djong' : 'Djong Ecosystem'}</div>
+    <div class="eco-pills">${ECOSYSTEM.map((item) => {
+      const isCurrent = item.name === CURRENT_FRAMEWORK;
+      const href = ecosystemUrl(item.repo, isId);
+      const attrs = isCurrent ? ' class="eco-pill active" aria-current="page"' : ' class="eco-pill" target="_blank" rel="noopener noreferrer"';
+      return `<a href="${href}"${attrs}>${escapeHtml(item.name)}</a>`;
+    }).join('')}</div>
+  </div>`;
+
+  const ecoHeading = isId ? 'Ekosistem Djong — Bahasa Lain' : 'Djong Ecosystem — Other Languages';
+  const ecoCardsHtml = ECOSYSTEM.filter((item) => item.name !== CURRENT_FRAMEWORK)
+    .map((item) => {
+      const href = ecosystemUrl(item.repo, isId);
+      return `<a class="eco-card" href="${href}" target="_blank" rel="noopener noreferrer"><span class="eco-card-name">${escapeHtml(item.name)}</span><span class="eco-card-stack">${escapeHtml(item.stack)}</span></a>`;
+    })
+    .join('');
+
+  const ecoGridHtml = `<section class="eco-section" aria-label="${escapeHtml(ecoHeading)}">
+    <h2 class="eco-heading">${escapeHtml(ecoHeading)}</h2>
+    <div class="eco-grid">${ecoCardsHtml}</div>
+  </section>`;
 
   const enHref = `${rootPrefix}${activeSlug}.html`;
   const idHref = `${rootPrefix}id/${activeSlug}.html`;
@@ -559,6 +603,81 @@ function pageShell({ title, lang, activeSlug, bodyHtml, rootPrefix }) {
     .pager-next { text-align: right; }
     .pager-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
     .pager-title { font-size: 15px; font-weight: 600; color: var(--accent); }
+    .eco-switcher {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .eco-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 0 6px;
+    }
+    .eco-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      text-decoration: none;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+    .eco-pill:hover {
+      color: var(--heading);
+      border-color: #334155;
+    }
+    .eco-pill.active {
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.45);
+      background: var(--accent-soft);
+      font-weight: 600;
+    }
+    .eco-section {
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+    .eco-heading {
+      margin: 0 0 14px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--heading);
+    }
+    .eco-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+    }
+    .eco-card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      text-decoration: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .eco-card:hover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.05);
+    }
+    .eco-card-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .eco-card-stack {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
     @media (max-width: 860px) {
       body { grid-template-columns: 1fr; }
       aside { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
@@ -574,6 +693,7 @@ function pageShell({ title, lang, activeSlug, bodyHtml, rootPrefix }) {
     </a>
     <div class="nav-label">${isId ? 'Dokumentasi' : 'Documentation'}</div>
     <ul>${nav}</ul>
+    ${ecoSwitcherHtml}
     <div class="sidebar-footer">
       <a href="${rootPrefix}playground.html">Live Playground</a>
       <a href="https://github.com/sahabatservice/DjongJS" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
@@ -590,6 +710,7 @@ function pageShell({ title, lang, activeSlug, bodyHtml, rootPrefix }) {
     </div>
     <article>${bodyHtml}</article>
     ${pagerHtml}
+    ${ecoGridHtml}
   </main>
   <script>
     function copyCode(btn) {
