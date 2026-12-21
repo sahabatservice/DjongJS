@@ -73,3 +73,35 @@ Every `DjongApp` automatically exposes:
 - `GET /__djong/client.js` — Serves the zero-dependency browser runtime (`signal`, `computed`, `effect`, `call`, `callOffline`, `live`).
 - `GET /__djong/live` — Server-Sent Events (SSE) stream for realtime updates.
 - `POST /__djong/rpc/:actionName` — Automatic endpoint for all `app.action()` handlers.
+
+---
+
+## Installation by Operating System
+
+### Windows (PowerShell)
+```powershell
+winget install OpenJS.NodeJS.LTS
+git clone https://github.com/sahabatservice/DjongJS.git
+cd DjongJS
+node ./bin/djong.js doctor
+node ./bin/djong.js test
+```
+
+### macOS (Homebrew)
+```bash
+brew install node@22
+git clone https://github.com/sahabatservice/DjongJS.git
+cd DjongJS
+node ./bin/djong.js doctor
+node ./bin/djong.js test
+```
+
+### Linux (Ubuntu / Debian)
+```bash
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt-get install -y nodejs git
+git clone https://github.com/sahabatservice/DjongJS.git
+cd DjongJS
+node ./bin/djong.js doctor
+node ./bin/djong.js test
+```

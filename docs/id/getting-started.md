@@ -74,3 +74,35 @@ Setiap instance `DjongApp` otomatis menyediakan:
 - `GET /__djong/client.js` — Runtime browser zero-dependency (`signal`, `computed`, `effect`, `call`, `callOffline`, `live`).
 - `GET /__djong/live` — Stream Server-Sent Events (SSE) untuk update realtime.
 - `POST /__djong/rpc/:actionName` — Endpoint otomatis untuk seluruh handler `app.action()`.
+
+---
+
+## Instalasi Berdasarkan Sistem Operasi
+
+### Windows (PowerShell)
+```powershell
+winget install OpenJS.NodeJS.LTS
+git clone https://github.com/sahabatservice/DjongJS.git
+cd DjongJS
+node ./bin/djong.js doctor
+node ./bin/djong.js test
+```
+
+### macOS (Homebrew)
+```bash
+brew install node@22
+git clone https://github.com/sahabatservice/DjongJS.git
+cd DjongJS
+node ./bin/djong.js doctor
+node ./bin/djong.js test
+```
+
+### Linux (Ubuntu / Debian)
+```bash
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt-get install -y nodejs git
+git clone https://github.com/sahabatservice/DjongJS.git
+cd DjongJS
+node ./bin/djong.js doctor
+node ./bin/djong.js test
+```
