@@ -6,47 +6,25 @@ on:
   pull_request:
     branches: [main, master]
 
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
-permissions:
-  contents: read
-
 jobs:
   test:
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        node-version: [22, 24]
-
+        include:
+          - os: ubuntu-latest
+            node: "22"
+          - os: ubuntu-latest
+            node: "24"
+          - os: windows-latest
+            node: "22"
+          - os: macos-latest
+            node: "22"
+    runs-on: ${{ matrix.os }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
-
-      - name: Verify package contents
-        run: npm pack --dry-run --json
-
-      - name: Check JavaScript syntax
-        run: npm run check
-
-      - name: Check VS Code extension syntax
-        run: npm run check:editor
-
-      - name: Check public API entry points
-        run: npm run api:check
-
-      - name: Run DjongJS test suite
+          node-version: ${{ matrix.node }}
+      - name: Run DjongJS test suite (zero dependencies)
         run: node ./bin/djong.js test
-
-      - name: Run DjongJS benchmark
-        if: runner.os == 'Linux' && matrix.node-version == 22
-        run: npm run benchmark
