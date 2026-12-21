@@ -19,7 +19,7 @@ export { createTestClient } from './core/testing.js';
 export { DjongDB } from './batteries/db.js';
 export { DjongSQLite } from './batteries/sqlite.js';
 export { connectDatabase, registerDbDriver, listRegisteredDrivers } from './batteries/db-adapters.js';
-export { DjongAuth } from './batteries/auth.js';
+export { DjongAuth, createLoginGuard } from './batteries/auth.js';
 export { DjongCrypto } from './batteries/crypto.js';
 export { DjongJobs } from './batteries/jobs.js';
 export { DjongAI } from './batteries/ai.js';
@@ -38,7 +38,15 @@ export { LiveHub } from './batteries/live.js';
 export { serveStatic } from './batteries/static.js';
 export { DjongWS } from './batteries/ws.js';
 export { parseMultipartBuffer, parseBodyByContentType } from './batteries/upload.js';
-export { secureHeaders, rateLimit, cors, logger, csrfProtection } from './batteries/security.js';
+export {
+  secureHeaders,
+  rateLimit,
+  cors,
+  logger,
+  csrfProtection,
+  isSafeExternalUrl,
+  redactSecrets,
+} from './batteries/security.js';
 export { compress } from './batteries/compress.js';
 
 // Built-in default plugins

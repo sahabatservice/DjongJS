@@ -1,4 +1,6 @@
-﻿/**
+﻿import { isSafeExternalUrl } from './security.js';
+
+/**
  * Built-in AI-Native helper for DjongJS.
  * Works with any OpenAI-compatible or local Ollama endpoint using native fetch.
  */
@@ -10,23 +12,40 @@ export class DjongAI {
    * @param {string} [options.endpoint] - Chat completions endpoint URL.
    * @param {string} [options.apiKey] - Bearer API key for authentication.
    * @param {string} [options.model] - Default model identifier.
+   * @param {boolean} [options.allowPrivateUrls=false] - Allow private/localhost AI endpoints (e.g., local Ollama).
    */
   constructor(options = {}) {
     // Prefer explicit options, then Djong/OpenAI environment variables, then defaults.
     this.endpoint = options.endpoint || process.env.DJONG_AI_ENDPOINT || 'https://api.openai.com/v1/chat/completions';
     this.apiKey = options.apiKey || process.env.DJONG_AI_KEY || process.env.OPENAI_API_KEY || '';
     this.model = options.model || process.env.DJONG_AI_MODEL || 'gpt-4o-mini';
+    this.allowPrivateUrls = options.allowPrivateUrls ?? false;
+  }
+
+  /**
+   * Validates the target AI endpoint against the SSRF guard unless `allowPrivateUrls` is enabled.
+   *
+   * @param {string} endpoint - Target endpoint URL.
+   * @param {boolean} allowPrivateUrls - Whether private/local URLs are permitted.
+   */
+  _assertSafeEndpoint(endpoint, allowPrivateUrls) {
+    if (!allowPrivateUrls && !isSafeExternalUrl(endpoint)) {
+      throw new Error(`SSRF blocked: unsafe AI endpoint URL "${endpoint}"`);
+    }
   }
 
   /**
    * Sends a non-streaming chat completion request and returns the assistant text.
    *
    * @param {string|Array<{role: string, content: string}>} messages - Prompt string or chat message array.
-   * @param {Object} [opts={}] - Per-request overrides (endpoint, apiKey, model, temperature).
+   * @param {Object} [opts={}] - Per-request overrides (endpoint, apiKey, model, temperature, allowPrivateUrls).
    * @returns {Promise<string>} The assistant response content, or an empty string if absent.
-   * @throws {Error} When the upstream HTTP response is not OK.
+   * @throws {Error} When the endpoint is blocked by SSRF protection or the upstream HTTP response is not OK.
    */
   async chat(messages, opts = {}) {
+    const endpoint = opts.endpoint ?? this.endpoint;
+    this._assertSafeEndpoint(endpoint, opts.allowPrivateUrls ?? this.allowPrivateUrls);
+
     // Normalize shorthand string prompts into a single user message.
     const normalized = typeof messages === 'string'
       ? [{ role: 'user', content: messages }]
@@ -37,7 +56,7 @@ export class DjongAI {
     // Omit Authorization when no key is configured (e.g., local Ollama endpoints).
     if (key) headers.Authorization = `Bearer ${key}`;
 
-    const res = await fetch(opts.endpoint ?? this.endpoint, {
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -63,11 +82,14 @@ export class DjongAI {
    * @param {Object} liveHub - LiveHub instance exposing `broadcast(channel, payload)`.
    * @param {string} channel - Target LiveHub channel name.
    * @param {string|Array<{role: string, content: string}>} messages - Prompt string or chat message array.
-   * @param {Object} [opts={}] - Per-request overrides (endpoint, apiKey, model, temperature).
+   * @param {Object} [opts={}] - Per-request overrides (endpoint, apiKey, model, temperature, allowPrivateUrls).
    * @returns {Promise<string>} Complete accumulated assistant response text.
-   * @throws {Error} When the stream request fails or returns no body.
+   * @throws {Error} When the endpoint is blocked by SSRF protection or the stream request fails.
    */
   async streamToLive(liveHub, channel, messages, opts = {}) {
+    const endpoint = opts.endpoint ?? this.endpoint;
+    this._assertSafeEndpoint(endpoint, opts.allowPrivateUrls ?? this.allowPrivateUrls);
+
     const normalized = typeof messages === 'string'
       ? [{ role: 'user', content: messages }]
       : messages;
@@ -76,7 +98,7 @@ export class DjongAI {
     const key = opts.apiKey ?? this.apiKey;
     if (key) headers.Authorization = `Bearer ${key}`;
 
-    const res = await fetch(opts.endpoint ?? this.endpoint, {
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers,
       body: JSON.stringify({
