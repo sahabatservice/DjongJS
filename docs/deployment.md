@@ -94,3 +94,27 @@ export default {
 
 - **Liveness / Readiness**: `GET /__djong/health` -> `200 OK`
 - **Runtime Metrics** (when `metricsPlugin` / `useDefaults()` is active): `GET /__djong/metrics`
+
+---
+
+## 7. Production Docker & Compose
+
+The repository includes a hardened, zero-dependency `Dockerfile` and `docker-compose.yml` ready for production deployments:
+
+- **Zero-dependency runtime**: Built on `node:22-alpine` with no `npm install` or build step required.
+- **Non-root execution**: Runs as the unprivileged `node` user (`USER node`) with directory ownership configured.
+- **Production environment**: Sets `DJONG_ENV=production`, `NODE_ENV=production`, and `PORT=3000`.
+- **Built-in healthcheck**: Polls `http://127.0.0.1:3000/__djong/health` every 30 seconds via Node's native `fetch`.
+
+Launch the production stack with Docker Compose:
+
+```bash
+docker compose up --build -d
+```
+
+Inspect container health and logs:
+
+```bash
+docker compose ps
+docker compose logs -f
+```

@@ -92,3 +92,27 @@ export default {
 
 - **Liveness / Readiness**: `GET /__djong/health` -> `200 OK`
 - **Metrics Runtime** (jika `useDefaults()` aktif): `GET /__djong/metrics`
+
+---
+
+## 7. Production Docker & Compose
+
+Repositori ini menyertakan `Dockerfile` dan `docker-compose.yml` zero-dependency yang telah diperkeras untuk lingkungan produksi:
+
+- **Runtime zero-dependency**: Berbasis `node:22-alpine` tanpa `npm install` maupun tahap build tambahan.
+- **Eksekusi non-root**: Berjalan sebagai pengguna `node` tanpa hak root (`USER node`) dengan kepemilikan direktori yang sesuai.
+- **Konfigurasi produksi**: Menetapkan `DJONG_ENV=production`, `NODE_ENV=production`, dan `PORT=3000`.
+- **Healthcheck bawaan**: Memeriksa `http://127.0.0.1:3000/__djong/health` setiap 30 detik melalui `fetch` native Node.
+
+Jalankan stack produksi dengan Docker Compose:
+
+```bash
+docker compose up --build -d
+```
+
+Periksa status kontainer dan log:
+
+```bash
+docker compose ps
+docker compose logs -f
+```

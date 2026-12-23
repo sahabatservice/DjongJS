@@ -90,3 +90,46 @@ app.live.broadcast('notifications', { message: 'Order baru masuk!' });
   - Dead Letter Queue (DLQ): `listDeadLetter()`, `retryDeadLetter(id)`.
   - Cron: `cron.every('30s', 'job', fn)`.
 - **AI-Native (`app.ai`)**: `app.ai.chat(...)` dan `app.ai.streamToLive(...)` via `fetch` native.
+
+---
+
+## 5. Baterai Lanjutan (WebSocket, Telemetry, Circuit Breaker & Studio)
+
+### WebSocket Native RFC 6455 (`DjongWS`)
+
+Upgrade WebSocket RFC 6455 full-duplex, framing, masking, ping/pong, dan broadcast langsung di atas `node:http` + `node:crypto` tanpa dependensi `ws` eksternal:
+
+```js
+import { DjongWS } from 'djongjs';
+
+const ws = new DjongWS();
+ws.on('connection', (client) => {
+  client.send(JSON.stringify({ type: 'welcome' }));
+  client.on('message', (data) => ws.broadcast(data));
+});
+```
+
+### Telemetri & Metrik Prometheus (`createTelemetry`, `metricsPlugin`, `/__djong/metrics`)
+
+Catat jumlah permintaan, rasio error, akumulasi latensi, serta counter kustom, lalu sajikan format teks Prometheus pada `GET /__djong/metrics`:
+
+```js
+import { createTelemetry, metricsPlugin } from 'djongjs';
+
+app.plugin(metricsPlugin());
+```
+
+### Circuit Breaker (`CircuitBreaker`)
+
+Lindungi panggilan HTTP, AI, dan database keluar dari kegagalan berantai memakai state machine `CLOSED` / `OPEN` / `HALF_OPEN`:
+
+```js
+import { CircuitBreaker } from 'djongjs';
+
+const breaker = new CircuitBreaker({ failureThreshold: 5, resetTimeoutMs: 30_000 });
+const result = await breaker.exec(() => fetch('https://upstream.example.com/api'));
+```
+
+### Visual Studio UI (`/__djong/studio`)
+
+Pantau route HTTP, RPC actions, plugin, kanal SSE `LiveHub` (`/__djong/live`), dan status kesehatan runtime melalui dashboard bawaan di `GET /__djong/studio` (dirender oleh `renderStudio`, otomatis nonaktif saat `DJONG_ENV=production` kecuali diaktifkan secara eksplisit).

@@ -191,3 +191,52 @@ app.action('ai.ask', s.object({ prompt: s.string().nonempty() }), async (input, 
   return { streamed: true };
 });
 ```
+
+---
+
+## 7. Native RFC 6455 WebSocket (`DjongWS`)
+
+Full-duplex RFC 6455 WebSocket upgrade, framing, masking, ping/pong, and broadcast rooms implemented directly on Node's `node:http` + `node:crypto` (zero external `ws` dependency):
+
+```js
+import { DjongWS } from 'djongjs';
+
+const ws = new DjongWS();
+ws.on('connection', (client) => {
+  client.send(JSON.stringify({ type: 'welcome' }));
+  client.on('message', (data) => ws.broadcast(data));
+});
+```
+
+---
+
+## 8. Telemetry & Prometheus Metrics (`createTelemetry`, `metricsPlugin`, `/__djong/metrics`)
+
+Track request counts, error rates, latency sums, and custom counters, then expose Prometheus text exposition format at `GET /__djong/metrics`:
+
+```js
+import { createTelemetry, metricsPlugin } from 'djongjs';
+
+app.plugin(metricsPlugin());
+// Or use standalone telemetry:
+const telemetry = createTelemetry();
+```
+
+---
+
+## 9. Circuit Breaker (`CircuitBreaker`)
+
+Protect outbound HTTP, AI, and database calls against cascading failures using the `CLOSED` / `OPEN` / `HALF_OPEN` state machine:
+
+```js
+import { CircuitBreaker } from 'djongjs';
+
+const breaker = new CircuitBreaker({ failureThreshold: 5, resetTimeoutMs: 30_000 });
+const result = await breaker.exec(() => fetch('https://upstream.example.com/api'));
+```
+
+---
+
+## 10. Visual Studio UI (`/__djong/studio`)
+
+Inspect registered HTTP routes, RPC actions, plugins, live SSE channels, and runtime health from the built-in browser dashboard at `GET /__djong/studio` (rendered by `renderStudio`, automatically disabled in `DJONG_ENV=production` unless explicitly enabled).

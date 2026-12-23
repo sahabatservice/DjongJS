@@ -60,3 +60,93 @@ app.use(csrfProtection());
 app.use(rateLimit({ windowMs: 60_000, max: 100 }));
 app.enableGracefulShutdown();
 ```
+
+---
+
+## Enterprise Security Controls
+
+In addition to baseline HTTP hardening, `DjongJS` ships five built-in enterprise security controls using only Node's native `node:crypto` and `node:net` modules.
+
+### 1. SSRF Guard (`isSafeExternalUrl`)
+
+Validate outbound URLs (such as webhook targets or user-supplied endpoints) before issuing server-side requests:
+
+```js
+import { isSafeExternalUrl } from 'djongjs';
+
+isSafeExternalUrl('https://api.example.com/hook');      // true
+isSafeExternalUrl('http://localhost:3000/admin');       // false
+isSafeExternalUrl('http://10.0.0.5/internal');          // false (RFC1918)
+isSafeExternalUrl('http://169.254.169.254/latest/');    // false (link-local / cloud metadata)
+isSafeExternalUrl('http://[::1]/status');               // false (IPv6 loopback/private)
+```
+
+Only `http:` and `https:` schemes targeting public hosts are allowed. Loopback (`127.0.0.0/8`, `::1`), `localhost` / `*.local`, RFC1918 private networks (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), link-local cloud metadata (`169.254.169.254` / `169.254.0.0/16`), and private/link-local/IPv4-mapped IPv6 ranges (`fc00::/7`, `fe80::/10`, `::ffff:0:0/96`) are rejected.
+
+### 2. CSP + Per-Request Nonce & HSTS (`secureHeaders`)
+
+Enable strict `Content-Security-Policy` with a cryptographically random per-request nonce (`ctx.cspNonce`) and `Strict-Transport-Security` (HSTS):
+
+```js
+import { secureHeaders } from 'djongjs';
+
+app.use(secureHeaders({
+  csp: true,  // generates ctx.cspNonce and sets nonce-based Content-Security-Policy
+  hsts: true, // sets Strict-Transport-Security: max-age=31536000; includeSubDomains
+}));
+
+app.get('/page', (ctx) => {
+  ctx.html(`<script nonce="${ctx.cspNonce}">console.log('allowed');</script>`);
+});
+```
+
+You can also supply a custom CSP string containing `{nonce}` or a custom HSTS directive string.
+
+### 3. Token Revocation (`jti`) & Brute-Force Login Lockout (`DjongAuth`, `createLoginGuard`)
+
+Every token issued by `app.auth.signToken()` includes a unique `jti` claim. Revoke compromised or logged-out tokens immediately, and throttle repeated failed login attempts:
+
+```js
+// Token revocation by full token or jti
+const token = app.auth.signToken({ sub: 'user_1' }, 3600);
+app.auth.revokeToken(token);          // subsequent verifyToken(token) returns null
+app.auth.isRevoked(jti);              // true
+
+// Brute-force login lockout (default: 5 attempts, 15-minute lockout)
+if (app.auth.isLockedOut(email)) {
+  return ctx.json({ ok: false, error: 'Too many failed attempts' }, 429);
+}
+const state = app.auth.recordFailedLogin(email); // { attempts, locked, remainingAttempts, retryAfterMs }
+app.auth.resetLoginAttempts(email);              // clear counter after successful login
+```
+
+A standalone `createLoginGuard({ maxAttempts, lockoutMs })` factory is also exported for custom auth flows.
+
+### 4. Automatic Secret Redaction (`redactSecrets`)
+
+Recursively clone objects and arrays while masking sensitive keys (`password`, `secret`, `token`, `authorization`, `cookie`, `set-cookie`, `api_key`, `apikey`, `x-api-key`, `access_token`, `refresh_token`) with `[REDACTED]` before writing to logs or telemetry:
+
+```js
+import { redactSecrets } from 'djongjs';
+
+const safe = redactSecrets({
+  user: 'alice',
+  password: 'super-secret-password',
+  headers: { authorization: 'Bearer tok_123', cookie: 'sid=abc' },
+});
+// { user: 'alice', password: '[REDACTED]', headers: { authorization: '[REDACTED]', cookie: '[REDACTED]' } }
+```
+
+### 5. Webhooks HMAC-SHA256 with Replay Window (`DjongWebhooks`)
+
+Sign, verify, and deliver webhooks with timestamped HMAC-SHA256 signatures, constant-time comparison, a 300-second default replay window, and automatic SSRF checking on outbound delivery:
+
+```js
+import { DjongWebhooks } from 'djongjs';
+
+const header = DjongWebhooks.sign(payload, secret); // "t=<unix>,v1=<hex>"
+const valid = DjongWebhooks.verify(payload, header, secret, 300); // 300s replay tolerance
+
+// Outbound delivery validates target URL via isSafeExternalUrl() by default
+await DjongWebhooks.send('https://partner.example.com/webhooks', payload, secret);
+```
