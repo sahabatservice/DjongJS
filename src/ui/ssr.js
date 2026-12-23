@@ -19,6 +19,9 @@ export function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+/**
+ * Wrapper marking a string as pre-sanitized HTML that should bypass escaping in `html` templates.
+ */
 class RawHtml {
   /**
    * Wraps a trusted HTML string so `html` template interpolation does not double-escape it.

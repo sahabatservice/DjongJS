@@ -3,6 +3,12 @@ import crypto from 'node:crypto';
 // RFC 4648 Base32 alphabet used for TOTP shared secrets.
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
+/**
+ * Encodes a byte buffer into an unpadded RFC 4648 Base32 string.
+ *
+ * @param {Buffer|Uint8Array} buf - Raw bytes to encode.
+ * @returns {string} Uppercase Base32-encoded string without `=` padding.
+ */
 function base32Encode(buf) {
   let bits = 0;
   let value = 0;
@@ -23,6 +29,13 @@ function base32Encode(buf) {
   return out;
 }
 
+/**
+ * Decodes an RFC 4648 Base32 string into raw bytes, ignoring whitespace and trailing `=` padding.
+ *
+ * @param {string} str - Base32-encoded string.
+ * @returns {Buffer} Decoded byte buffer.
+ * @throws {Error} When the input contains an invalid Base32 character.
+ */
 function base32Decode(str) {
   // Normalize case and strip standard '=' padding and user-entered spaces.
   const clean = String(str).toUpperCase().replace(/=+$/, '').replace(/\s+/g, '');
@@ -42,6 +55,12 @@ function base32Decode(str) {
   return Buffer.from(bytes);
 }
 
+/**
+ * Derives a fixed 32-byte (256-bit) AES key from an arbitrary secret via SHA-256.
+ *
+ * @param {string} secret - Shared secret string.
+ * @returns {Buffer} 32-byte key buffer.
+ */
 function deriveKey(secret) {
   // Hash arbitrary-length secret into a fixed 32-byte key required by AES-256.
   return crypto.createHash('sha256').update(String(secret)).digest();

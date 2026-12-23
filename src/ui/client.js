@@ -199,7 +199,13 @@ export function htmlEscape(str) {
 
 const OFFLINE_QUEUE_KEY = '__djong_offline_queue__';
 
-// Safely read JSON from localStorage (returns fallback in SSR, private mode, or corrupt JSON)
+/**
+ * Safely reads and parses a JSON value from `localStorage`, returning `fallback` on SSR, access denial, or corrupt JSON.
+ *
+ * @param {string} key - Storage key.
+ * @param {*} fallback - Value returned when the key is missing or unreadable.
+ * @returns {*} Parsed JSON value or `fallback`.
+ */
 function readStorage(key, fallback) {
   try {
     const raw = globalThis.localStorage?.getItem(key);
@@ -209,7 +215,12 @@ function readStorage(key, fallback) {
   }
 }
 
-// Safely persist JSON to localStorage without crashing on quota or access errors
+/**
+ * Safely serializes and writes a JSON value to `localStorage`, ignoring quota or access errors.
+ *
+ * @param {string} key - Storage key.
+ * @param {*} value - JSON-serializable value to persist.
+ */
 function writeStorage(key, value) {
   try {
     globalThis.localStorage?.setItem(key, JSON.stringify(value));

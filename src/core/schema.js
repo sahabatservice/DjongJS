@@ -3,6 +3,9 @@
  * Replaces external validation libraries like Zod/Yup for RPC & API inputs.
  */
 
+/**
+ * Base immutable schema validator supporting optionality, defaults, and refinement checks.
+ */
 class SchemaType {
   /**
    * Creates a base schema wrapper around a type validator function.
@@ -117,6 +120,9 @@ class SchemaType {
   }
 }
 
+/**
+ * Schema validator for string values with length, non-empty, and email constraints.
+ */
 class StringSchema extends SchemaType {
   /**
    * Creates a string schema validator.
@@ -183,6 +189,9 @@ class StringSchema extends SchemaType {
   }
 }
 
+/**
+ * Schema validator for numeric values (with numeric string coercion) and range/integer constraints.
+ */
 class NumberSchema extends SchemaType {
   /**
    * Creates a number schema validator with coercion for non-empty numeric strings.

@@ -3,7 +3,12 @@
  * Exposes DjongJS `app.action()` handlers as MCP tools with JSON Schema from `s.*`.
  */
 
-// Convert an internal DjongJS schema descriptor into a JSON Schema object for MCP tool definitions.
+/**
+ * Converts an internal DjongJS schema descriptor into a JSON Schema object for MCP tool definitions.
+ *
+ * @param {object|null|undefined} desc - Serialized schema descriptor from `schema.describe()`.
+ * @returns {object} JSON Schema definition.
+ */
 function toJsonSchema(desc) {
   // Actions without an attached schema accept any object payload.
   if (!desc) return { type: 'object', additionalProperties: true };

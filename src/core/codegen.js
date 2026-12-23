@@ -1,6 +1,11 @@
 ﻿import { renderPage, escapeHtml } from '../ui/ssr.js';
 
-// Convert a serialized schema descriptor from `schema.describe()` into a TypeScript type string.
+/**
+ * Converts a serialized DjongJS schema descriptor from `schema.describe()` into a TypeScript type expression.
+ *
+ * @param {object|null|undefined} desc - Serialized schema descriptor.
+ * @returns {string} TypeScript type string.
+ */
 function schemaToTs(desc) {
   // Actions registered without a schema default to an arbitrary key-value payload.
   if (!desc) return 'Record<string, unknown>';

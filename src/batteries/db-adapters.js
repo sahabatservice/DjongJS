@@ -41,6 +41,12 @@ const DRIVER_HINTS = {
   oracledb: 'oracledb',
 };
 
+/**
+ * Extracts the lowercase URI scheme (before `://`) from a database connection string.
+ *
+ * @param {string} uri - Database connection URI.
+ * @returns {string|null} Lowercase scheme name, or `null` if no `://` separator is present.
+ */
 function parseScheme(uri) {
   const idx = String(uri).indexOf('://');
   if (idx === -1) return null;

@@ -5,7 +5,12 @@ import path from 'node:path';
  * Replaces external packages like `multer` or `busboy`.
  */
 
-// Strip directory components (preventing path traversal) and unsafe filename characters.
+/**
+ * Strips directory components (preventing path traversal) and replaces unsafe filename characters.
+ *
+ * @param {string} name - Original uploaded filename.
+ * @returns {string} Sanitized basename safe for filesystem storage.
+ */
 function sanitizeFilename(name) {
   return path.basename(String(name || 'file')).replace(/[^\w.\-]/g, '_');
 }

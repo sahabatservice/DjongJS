@@ -1,11 +1,24 @@
 export const DJONG_PLUGIN_CONTRACT_VERSION = 1;
 
+/**
+ * Parses a semantic version string (`major.minor.patch`) into a numeric triple.
+ *
+ * @param {string} version - SemVer string (prerelease/build metadata ignored for core comparison).
+ * @returns {[number, number, number] | null} Numeric `[major, minor, patch]` tuple, or `null` if invalid.
+ */
 function parseVersion(version) {
   const match = /^(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(String(version));
   if (!match) return null;
   return [Number(match[1]), Number(match[2]), Number(match[3])];
 }
 
+/**
+ * Compares two parsed `[major, minor, patch]` semantic version tuples.
+ *
+ * @param {[number, number, number]} left - Left version tuple.
+ * @param {[number, number, number]} right - Right version tuple.
+ * @returns {-1 | 0 | 1} `-1` if `left < right`, `1` if `left > right`, or `0` if equal.
+ */
 function compareVersion(left, right) {
   for (let i = 0; i < 3; i += 1) {
     if (left[i] !== right[i]) return left[i] > right[i] ? 1 : -1;
@@ -13,6 +26,14 @@ function compareVersion(left, right) {
   return 0;
 }
 
+/**
+ * Checks whether a DjongJS semantic version satisfies a compatibility range (`*`, exact, `^x.y.z`, or comparator clauses).
+ *
+ * @param {string} version - Current DjongJS version string.
+ * @param {string} [range='*'] - SemVer compatibility constraint declared by a plugin.
+ * @returns {boolean} `true` if `version` satisfies `range`.
+ * @throws {Error} When `version` or `range` is malformed.
+ */
 export function satisfiesDjongVersion(version, range) {
   const current = parseVersion(version);
   if (!current) throw new Error(`Invalid DjongJS version: "${version}"`);
@@ -53,6 +74,13 @@ export function satisfiesDjongVersion(version, range) {
   return true;
 }
 
+/**
+ * Validates and freezes a DjongJS plugin definition conforming to the plugin contract.
+ *
+ * @param {{ name: string, setup: Function, teardown?: Function, compatibility?: string, builtIn?: boolean }} definition - Plugin descriptor.
+ * @returns {Readonly<{ contractVersion: number, compatibility: string, name: string, setup: Function, teardown?: Function, builtIn: boolean }>} Frozen plugin contract object.
+ * @throws {Error} When required plugin contract fields are missing or have invalid types.
+ */
 export function definePlugin(definition) {
   if (!definition || typeof definition !== 'object') {
     throw new Error('Plugin contract requires an object definition');

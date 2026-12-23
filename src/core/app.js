@@ -31,7 +31,13 @@ import { DJONG_PLUGIN_CONTRACT_VERSION, definePlugin, satisfiesDjongVersion } fr
 
 export const DJONG_VERSION = '0.3.0';
 
-// Short TCP probe used during port discovery to check if an address is already bound.
+/**
+ * Performs a short TCP probe to check whether a port is already accepting connections on a host.
+ *
+ * @param {number} port - TCP port number to probe.
+ * @param {string} host - Hostname or IP address to connect to.
+ * @returns {Promise<boolean>} `true` if a listener accepted the connection, otherwise `false`.
+ */
 function isPortTakenOnHost(port, host) {
   return new Promise((resolve) => {
     const socket = net.createConnection({ port, host });
@@ -52,6 +58,13 @@ function isPortTakenOnHost(port, host) {
   });
 }
 
+/**
+ * Checks whether a port is already in use on the target host (including IPv6 loopback for localhost).
+ *
+ * @param {number} port - Desired TCP port (`0` always returns `false` for ephemeral OS allocation).
+ * @param {string} host - Target bind host.
+ * @returns {Promise<boolean>} `true` if the port appears occupied.
+ */
 async function isPortBusy(port, host) {
   // Port 0 requests an OS-assigned ephemeral port, so no conflict check is needed.
   if (port === 0) return false;
@@ -68,7 +81,11 @@ let cachedClientJs = null;
 let cachedClientJsGzip = null;
 let cachedFavicon = null;
 
-// Lazily loads and caches the built-in SVG favicon in memory to avoid repeated disk reads.
+/**
+ * Lazily loads and caches the built-in SVG favicon in memory to avoid repeated disk reads.
+ *
+ * @returns {Buffer|null} Cached SVG buffer, or `null` if the favicon asset does not exist.
+ */
 function getFavicon() {
   if (!cachedFavicon && fs.existsSync(FAVICON_SVG_PATH)) {
     cachedFavicon = fs.readFileSync(FAVICON_SVG_PATH);
@@ -76,7 +93,11 @@ function getFavicon() {
   return cachedFavicon;
 }
 
-// Lazily reads, strips source comments, and pre-compresses the client runtime bundle once for fast serving.
+/**
+ * Lazily reads, strips source comments, and pre-compresses the client runtime bundle once for fast serving.
+ *
+ * @returns {{ raw: Buffer, gzip: Buffer }} Uncompressed and gzip-compressed client runtime buffers.
+ */
 function getClientBundle() {
   if (!cachedClientJs) {
     const src = fs.readFileSync(CLIENT_JS_PATH, 'utf8');
@@ -116,7 +137,13 @@ export function sanitizeJson(value) {
   return value;
 }
 
-// Streams and parses a JSON request body while enforcing a byte-size limit to mitigate DoS.
+/**
+ * Streams and parses a JSON HTTP request body while enforcing a maximum byte limit and prototype-pollution sanitization.
+ *
+ * @param {import('node:http').IncomingMessage} req - Incoming HTTP request stream.
+ * @param {number} [maxBytes=1048576] - Maximum allowed payload size in bytes.
+ * @returns {Promise<any>} Sanitized parsed JSON value, or `{}` if the body is empty.
+ */
 async function readJsonBody(req, maxBytes = 1024 * 1024) {
   const chunks = [];
   let totalBytes = 0;

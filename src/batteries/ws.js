@@ -3,7 +3,13 @@ import crypto from 'node:crypto';
 // RFC 6455 fixed GUID concatenated with Sec-WebSocket-Key during handshake.
 const WS_MAGIC = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
-// Encodes an unmasked server-to-client WebSocket frame with FIN bit set.
+/**
+ * Encodes an unmasked server-to-client RFC 6455 WebSocket frame with the FIN bit set.
+ *
+ * @param {Buffer|string} data - Frame payload.
+ * @param {number} [opcode=0x1] - WebSocket opcode (`0x1` text, `0x2` binary, `0x8` close, `0x9` ping, `0xA` pong).
+ * @returns {Buffer} Serialized WebSocket frame buffer.
+ */
 function encodeFrame(data, opcode = 0x1) {
   const payload = Buffer.isBuffer(data) ? data : Buffer.from(String(data), 'utf8');
   const len = payload.length;
@@ -29,7 +35,12 @@ function encodeFrame(data, opcode = 0x1) {
   return Buffer.concat([header, payload]);
 }
 
-// Parses complete RFC 6455 frames from a buffer and returns any trailing incomplete bytes.
+/**
+ * Parses complete RFC 6455 WebSocket frames from an incoming buffer and returns any trailing partial bytes.
+ *
+ * @param {Buffer} buffer - Buffered TCP bytes received from a WebSocket client.
+ * @returns {{ frames: Array<{ fin: boolean, opcode: number, payload: Buffer }>, remaining: Buffer }} Decoded frames and unparsed remainder.
+ */
 function decodeFrames(buffer) {
   const frames = [];
   let offset = 0;

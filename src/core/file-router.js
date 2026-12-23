@@ -4,7 +4,12 @@ import { pathToFileURL } from 'node:url';
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
-// Convert a relative route file path (e.g. 'users/[id].js') into a Router pattern (e.g. '/users/:id').
+/**
+ * Converts a relative route file path (e.g. `users/[id].js`) into a DjongJS Router pattern (e.g. `/users/:id`).
+ *
+ * @param {string} relPath - Path relative to the routes root directory.
+ * @returns {string} Normalized URL route pattern.
+ */
 function fileToPattern(relPath) {
   const withoutExt = relPath.replace(/\.(js|mjs)$/, '');
   const segments = withoutExt.split(path.sep).filter(Boolean);
@@ -33,7 +38,13 @@ function fileToPattern(relPath) {
   return '/' + mapped.join('/');
 }
 
-// Recursively collect .js and .mjs route files along with paths relative to the routes root.
+/**
+ * Recursively collects `.js` and `.mjs` route modules along with their paths relative to `baseDir`.
+ *
+ * @param {string} dir - Directory currently being traversed.
+ * @param {string} [baseDir=dir] - Root routes directory used to compute relative paths.
+ * @returns {Array<{ full: string, rel: string }>} Discovered route file entries.
+ */
 function walkFiles(dir, baseDir = dir) {
   if (!fs.existsSync(dir)) return [];
   const results = [];
