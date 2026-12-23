@@ -2,12 +2,26 @@
 
 # Getting Started with DjongJS
 
+[![npm](https://img.shields.io/npm/v/djongjs?style=flat-square&color=CB3837)](https://www.npmjs.com/package/djongjs)
+
 `DjongJS` is a zero-dependency, batteries-included full-stack reactive JavaScript framework built for **Node.js >= 22.0.0**.
 
 ## Requirements
 
 - **Node.js 22.0.0 or newer** (uses native `fetch`, `node:crypto`, `node:test`, `node:sqlite`, and `--watch`).
 - **0 external dependencies** — no `node_modules` bloat.
+
+## Installation
+
+Install `djongjs` from [npm](https://www.npmjs.com/package/djongjs) or scaffold a new application directly:
+
+```bash
+npm install djongjs
+```
+
+```bash
+npx create-djong my-app --lang js
+```
 
 ---
 

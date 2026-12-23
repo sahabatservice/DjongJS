@@ -2,12 +2,26 @@
 
 # Memulai dengan DjongJS
 
+[![npm](https://img.shields.io/npm/v/djongjs?style=flat-square&color=CB3837)](https://www.npmjs.com/package/djongjs)
+
 `DjongJS` adalah framework JavaScript full-stack reaktif yang zero-dependency dan batteries-included, dibangun untuk **Node.js >= 22.0.0**.
 
 ## Kebutuhan Sistem
 
 - **Node.js 22.0.0 atau lebih baru** (memanfaatkan `fetch`, `node:crypto`, `node:test`, `node:sqlite`, dan `--watch` bawaan).
 - **0 external dependencies** — tidak ada `node_modules` yang membengkak.
+
+## Instalasi
+
+Pasang `djongjs` dari [npm](https://www.npmjs.com/package/djongjs) atau buat aplikasi baru secara langsung:
+
+```bash
+npm install djongjs
+```
+
+```bash
+npx create-djong my-app --lang js
+```
 
 ---
 

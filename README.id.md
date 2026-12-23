@@ -8,12 +8,14 @@
 
 **Framework JavaScript full-stack reaktif, zero-dependency, dan batteries-included untuk Node.js.**
 
+[![npm](https://img.shields.io/npm/v/djongjs?style=flat-square&color=CB3837)](https://www.npmjs.com/package/djongjs)
 [![DjongJS CI](https://github.com/sahabatservice/DjongJS/actions/workflows/ci.yml/badge.svg)](https://github.com/sahabatservice/DjongJS/actions/workflows/ci.yml)
 [![Dokumentasi DjongJS](https://github.com/sahabatservice/DjongJS/actions/workflows/pages.yml/badge.svg)](https://sahabatservice.github.io/DjongJS/id/)
 [![Dependencies: 0](https://img.shields.io/badge/Dependencies-0-16a34a)](./package.json)
 [![Node.js >= 22](https://img.shields.io/badge/Node.js-%3E%3D22-339933)](https://nodejs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0284c7)](./LICENSE)
 
+[npm](https://www.npmjs.com/package/djongjs) &middot;
 [Docs](https://sahabatservice.github.io/DjongJS/id/) &middot;
 [Playground](https://sahabatservice.github.io/DjongJS/playground.html) &middot;
 [Examples](./examples/) &middot;
@@ -79,9 +81,23 @@ node ./bin/djong.js dev examples/todo-live/app.js
 
 ## Instalasi (Windows / macOS / Linux)
 
-Hanya membutuhkan **Node.js >= 22.0.0** dan Git. Tidak perlu menjalankan `npm install`.
+Membutuhkan **Node.js >= 22.0.0** dengan **0 dependency runtime eksternal**.
 
-### Windows (PowerShell)
+### Package Manager (npm)
+
+Pasang langsung dari [npm](https://www.npmjs.com/package/djongjs) atau buat proyek baru dengan `create-djong`:
+
+```bash
+npm install djongjs
+```
+
+```bash
+npx create-djong my-app --lang js
+```
+
+### Dari Source
+
+#### Windows (PowerShell)
 
 ```powershell
 winget install OpenJS.NodeJS.LTS
@@ -91,7 +107,7 @@ node ./bin/djong.js doctor
 node ./bin/djong.js test
 ```
 
-### macOS (Homebrew)
+#### macOS (Homebrew)
 
 ```bash
 brew install node@22
@@ -101,7 +117,7 @@ node ./bin/djong.js doctor
 node ./bin/djong.js test
 ```
 
-### Linux (Ubuntu / Debian)
+#### Linux (Ubuntu / Debian)
 
 ```bash
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
