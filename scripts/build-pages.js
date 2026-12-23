@@ -27,6 +27,8 @@ const DOCS = [
 ];
 
 const CURRENT_FRAMEWORK = 'DjongJS';
+const SITE_BASE = 'https://sahabatservice.github.io/DjongJS';
+const REPO_URL = 'https://github.com/sahabatservice/DjongJS';
 const ECOSYSTEM = [
   { name: 'DjongJS', repo: 'DjongJS', stack: 'Node.js 22+ & Signals' },
   { name: 'DjongPY', repo: 'DjongPY', stack: 'Python 3.11+ & ASGI 3.0' },
@@ -268,13 +270,116 @@ function renderMarkdown(md) {
 }
 
 /**
+ * Extracts a concise plain-text description from Markdown content.
+ *
+ * @param {string} md
+ * @param {string} fallback
+ * @returns {string}
+ */
+function extractDescription(md, fallback) {
+  const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+  let inFence = false;
+  const parts = [];
+  for (const raw of lines) {
+    const t = raw.trim();
+    if (t.startsWith('```')) {
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) continue;
+    if (!t) {
+      if (parts.length > 0) break;
+      continue;
+    }
+    if (/^(#{1,6}\s|>|[-*]\s|\d+\.\s|\||---|\*\*\*|___|\*\*Languages:|\*\*Bahasa:)/.test(t)) {
+      if (parts.length > 0) break;
+      continue;
+    }
+    parts.push(t);
+  }
+  const plain = parts
+    .join(' ')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const text = plain || fallback;
+  return text.length > 160 ? `${text.slice(0, 157).trimEnd()}...` : text;
+}
+
+/**
+ * Builds SEO, Open Graph, Twitter Card, hreflang, and JSON-LD tags for `<head>`.
+ *
+ * @param {{ title: string, description: string, lang: string, pagePath: string, enPath: string, idPath: string }} opts
+ * @returns {string}
+ */
+function buildSeoHead({ title, description, lang, pagePath, enPath, idPath }) {
+  const fullTitle = `${title} — DjongJS`;
+  const canonicalUrl = `${SITE_BASE}/${pagePath}`;
+  const enUrl = `${SITE_BASE}/${enPath}`;
+  const idUrl = `${SITE_BASE}/${idPath}`;
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'SoftwareApplication',
+        name: 'DjongJS',
+        applicationCategory: 'DeveloperApplication',
+        operatingSystem: 'Cross-platform',
+        url: `${SITE_BASE}/`,
+        codeRepository: REPO_URL,
+        license: 'https://opensource.org/licenses/MIT',
+        softwareVersion: '0.3.0',
+        programmingLanguage: 'JavaScript',
+        description: 'Zero-dependency Node.js 22+ full-stack JavaScript framework with reactive Signals, SSR, Zero-API RPC, and offline-first support.',
+      },
+      {
+        '@type': 'TechArticle',
+        headline: fullTitle,
+        description,
+        url: canonicalUrl,
+        inLanguage: lang,
+        isPartOf: {
+          '@type': 'WebSite',
+          name: 'DjongJS Documentation',
+          url: `${SITE_BASE}/`,
+        },
+        about: {
+          '@type': 'SoftwareApplication',
+          name: 'DjongJS',
+        },
+      },
+    ],
+  };
+  const jsonLdScript = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+  return [
+    `  <meta name="description" content="${escapeHtml(description)}" />`,
+    `  <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`,
+    `  <link rel="alternate" hreflang="en" href="${escapeHtml(enUrl)}" />`,
+    `  <link rel="alternate" hreflang="id" href="${escapeHtml(idUrl)}" />`,
+    `  <link rel="alternate" hreflang="x-default" href="${escapeHtml(enUrl)}" />`,
+    `  <meta property="og:type" content="article" />`,
+    `  <meta property="og:title" content="${escapeHtml(fullTitle)}" />`,
+    `  <meta property="og:description" content="${escapeHtml(description)}" />`,
+    `  <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`,
+    `  <meta property="og:site_name" content="DjongJS" />`,
+    `  <meta name="twitter:card" content="summary" />`,
+    `  <meta name="twitter:title" content="${escapeHtml(fullTitle)}" />`,
+    `  <meta name="twitter:description" content="${escapeHtml(description)}" />`,
+    `  <script type="application/ld+json">${jsonLdScript}</script>`,
+  ].join('\n');
+}
+
+/**
  * Wraps rendered documentation HTML in the shared sidebar/topbar page layout.
  * Uses `rootPrefix` (`./` or `../`) so root English pages and `id/` pages share assets.
  *
- * @param {{ title: string, lang: string, activeSlug: string, bodyHtml: string, rootPrefix: string }} opts
+ * @param {{ title: string, description: string, lang: string, activeSlug: string, bodyHtml: string, rootPrefix: string }} opts
  * @returns {string}
  */
-function pageShell({ title, lang, activeSlug, bodyHtml, rootPrefix }) {
+function pageShell({ title, description, lang, activeSlug, bodyHtml, rootPrefix }) {
   const isId = lang === 'id';
   const nav = DOCS.map((d) => {
     const href = `${rootPrefix}${isId ? 'id/' : ''}${d.slug}.html`;
@@ -319,6 +424,14 @@ function pageShell({ title, lang, activeSlug, bodyHtml, rootPrefix }) {
 
   const enHref = `${rootPrefix}${activeSlug}.html`;
   const idHref = `${rootPrefix}id/${activeSlug}.html`;
+  const seoHead = buildSeoHead({
+    title,
+    description: description || `${title} documentation for DjongJS, a zero-dependency Node.js 22+ full-stack framework.`,
+    lang,
+    pagePath: `${isId ? 'id/' : ''}${activeSlug}.html`,
+    enPath: `${activeSlug}.html`,
+    idPath: `id/${activeSlug}.html`,
+  });
 
   return `<!doctype html>
 <html lang="${lang}">
@@ -327,6 +440,7 @@ function pageShell({ title, lang, activeSlug, bodyHtml, rootPrefix }) {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" type="image/svg+xml" href="${rootPrefix}assets/favicon.svg" />
   <title>${escapeHtml(title)} — DjongJS</title>
+${seoHead}
   <style>
     :root {
       --bg: #0b1120;
@@ -743,11 +857,25 @@ for (const doc of DOCS) {
 
   fs.writeFileSync(
     path.join(OUT, `${doc.slug}.html`),
-    pageShell({ title: doc.title, lang: 'en', activeSlug: doc.slug, bodyHtml: renderMarkdown(enMd), rootPrefix: './' })
+    pageShell({
+      title: doc.title,
+      description: extractDescription(enMd, `${doc.title} — DjongJS zero-dependency Node.js 22+ framework documentation.`),
+      lang: 'en',
+      activeSlug: doc.slug,
+      bodyHtml: renderMarkdown(enMd),
+      rootPrefix: './',
+    })
   );
   fs.writeFileSync(
     path.join(OUT, 'id', `${doc.slug}.html`),
-    pageShell({ title: doc.titleId, lang: 'id', activeSlug: doc.slug, bodyHtml: renderMarkdown(idMd), rootPrefix: '../' })
+    pageShell({
+      title: doc.titleId,
+      description: extractDescription(idMd, `${doc.titleId} — Dokumentasi DjongJS, framework Node.js 22+ tanpa dependensi.`),
+      lang: 'id',
+      activeSlug: doc.slug,
+      bodyHtml: renderMarkdown(idMd),
+      rootPrefix: '../',
+    })
   );
 }
 
@@ -755,4 +883,81 @@ for (const doc of DOCS) {
 fs.copyFileSync(path.join(OUT, 'getting-started.html'), path.join(OUT, 'index.html'));
 fs.copyFileSync(path.join(OUT, 'id', 'getting-started.html'), path.join(OUT, 'id', 'index.html'));
 fs.writeFileSync(path.join(OUT, 'playground.html'), renderPlayground({ homeHref: './index.html', faviconHref: './assets/favicon.svg' }));
+
+// Emit GEO / SEO discovery artifacts: robots.txt, sitemap.xml, llms.txt
+const robotsTxt = [
+  'User-agent: *',
+  'Allow: /',
+  '',
+  'User-agent: GPTBot',
+  'Allow: /',
+  '',
+  'User-agent: OAI-SearchBot',
+  'Allow: /',
+  '',
+  'User-agent: ClaudeBot',
+  'Allow: /',
+  '',
+  'User-agent: PerplexityBot',
+  'Allow: /',
+  '',
+  'User-agent: Google-Extended',
+  'Allow: /',
+  '',
+  `Sitemap: ${SITE_BASE}/sitemap.xml`,
+  '',
+].join('\n');
+fs.writeFileSync(path.join(OUT, 'robots.txt'), robotsTxt);
+
+const sitemapUrls = [
+  `${SITE_BASE}/`,
+  `${SITE_BASE}/id/`,
+  ...DOCS.map((d) => `${SITE_BASE}/${d.slug}.html`),
+  ...DOCS.map((d) => `${SITE_BASE}/id/${d.slug}.html`),
+  `${SITE_BASE}/playground.html`,
+];
+const sitemapXml = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ...sitemapUrls.map((u) => `  <url><loc>${escapeHtml(u)}</loc></url>`),
+  '</urlset>',
+  '',
+].join('\n');
+fs.writeFileSync(path.join(OUT, 'sitemap.xml'), sitemapXml);
+
+const llmsTxt = [
+  '# DjongJS',
+  '',
+  '> Zero-dependency full-stack JavaScript framework for Node.js 22+ with reactive Signals, SSR, Zero-API RPC, offline-first support, and 20-year longevity architecture.',
+  '',
+  '- Dependencies: 0 third-party npm dependencies (pure Node.js 22+ standard library)',
+  `- Website: ${SITE_BASE}/`,
+  `- Repository: ${REPO_URL}`,
+  '- Ecosystem Hub: https://sahabatservice.github.io/',
+  '',
+  '## Core Capabilities',
+  '',
+  '- Reactive Signals (`signal`, `computed`, `effect`) and Server-Side Rendering (SSR)',
+  '- File-based routing and Zero-API RPC with automatic client bindings',
+  '- Offline-first caching and client synchronization primitives',
+  '- Built-in backend batteries: authentication, sessions, SQLite/storage, validation, rate limiting, security headers',
+  '- Plugin system and clean modular architecture designed for 20-year maintainability',
+  '',
+  '## Documentation (English)',
+  '',
+  ...DOCS.map((d) => `- [${d.title}](${SITE_BASE}/${d.slug}.html)`),
+  `- [Live Playground](${SITE_BASE}/playground.html)`,
+  '',
+  '## Documentation (Bahasa Indonesia)',
+  '',
+  ...DOCS.map((d) => `- [${d.titleId}](${SITE_BASE}/id/${d.slug}.html)`),
+  '',
+  '## Djong Ecosystem',
+  '',
+  '- [Djong Ecosystem Hub](https://sahabatservice.github.io/)',
+  ...ECOSYSTEM.map((item) => `- [${item.name}](https://sahabatservice.github.io/${item.repo}/): ${item.stack}`),
+  '',
+].join('\n');
+fs.writeFileSync(path.join(OUT, 'llms.txt'), llmsTxt);
+
 console.log(`[DjongJS] Static GitHub Pages site built in ${OUT}`);
