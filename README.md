@@ -92,7 +92,7 @@ npm install djongjs
 ```
 
 ```bash
-npx create-djong my-app --lang js
+npx create-djong js my-app
 ```
 
 ### From Source
