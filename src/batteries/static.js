@@ -43,6 +43,11 @@ export function serveStatic(urlPrefix, rootDir) {
       return;
     }
 
+    if (pathname.includes('\0')) {
+      ctx.json({ ok: false, error: 'Bad Request' }, 400);
+      return;
+    }
+
     // Require an exact prefix or segment boundary so `/pub` does not match `/public`.
     if (normalizedPrefix !== '/' && !pathname.startsWith(normalizedPrefix + '/') && pathname !== normalizedPrefix) {
       return next();

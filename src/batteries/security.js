@@ -182,7 +182,9 @@ export function isSafeExternalUrl(rawUrl, opts = {}) {
   if (
     normalizedHost === 'localhost' ||
     normalizedHost.endsWith('.localhost') ||
-    normalizedHost.endsWith('.local')
+    normalizedHost.endsWith('.local') ||
+    normalizedHost === 'metadata.google.internal' ||
+    normalizedHost === 'metadata.goog'
   ) {
     return false;
   }
@@ -480,7 +482,7 @@ export function csrfProtection(options = {}) {
         return;
       }
       const isAllowed = allowedOrigins
-        ? allowedOrigins.some((allowed) => {
+        ? [...allowedOrigins].some((allowed) => {
             try {
               return new URL(allowed).host === refererHost;
             } catch {

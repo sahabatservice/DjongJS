@@ -13,7 +13,15 @@ const CLIENT_PATH = path.resolve(__dirname, '../ui/client.js');
  * @param {{ homeHref?: string, faviconHref?: string }} [options] - Optional header link and favicon URLs.
  * @returns {string} Self-contained HTML document for the interactive playground.
  */
+function sanitizeHref(href, fallback) {
+  const val = String(href ?? '').trim();
+  if (!val || /^(?:javascript|vbscript|data):/i.test(val)) return fallback;
+  return val;
+}
+
 export function renderPlayground({ homeHref = './index.html', faviconHref = './assets/favicon.svg' } = {}) {
+  const safeHomeHref = sanitizeHref(homeHref, './index.html');
+  const safeFaviconHref = sanitizeHref(faviconHref, './assets/favicon.svg');
   // Escape closing script tags so inline client source cannot prematurely terminate the outer <script> block.
   const clientSource = fs.readFileSync(CLIENT_PATH, 'utf8').replace(/<\/script>/gi, '<\\/script>');
 
@@ -60,7 +68,7 @@ mount(Panel, document.getElementById('preview'));`,
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="icon" type="image/svg+xml" href="${escapeHtml(faviconHref)}" />
+  <link rel="icon" type="image/svg+xml" href="${escapeHtml(safeFaviconHref)}" />
   <title>DjongJS Live Playground</title>
   <style>
     * { box-sizing: border-box; }
@@ -80,7 +88,7 @@ mount(Panel, document.getElementById('preview'));`,
 </head>
 <body>
   <header>
-    <div><strong>DjongJS Live Playground</strong><a href="${escapeHtml(homeHref)}">Back to Docs</a></div>
+    <div><strong>DjongJS Live Playground</strong><a href="${escapeHtml(safeHomeHref)}">Back to Docs</a></div>
     <div class="toolbar">
       <select id="preset">
         <option value="counter">Counter (signal + h + mount)</option>
@@ -107,7 +115,7 @@ mount(Panel, document.getElementById('preview'));`,
     function runCode() {
       consoleEl.textContent = '';
       const blobUrl = URL.createObjectURL(new Blob([CLIENT_CODE], { type: 'application/javascript' }));
-      const userCode = editor.value;
+      const userCode = editor.value.replace(/<\\/script/gi, '<\\\\/script');
       const docHtml = '<!doctype html><html><body style="margin:0;background:#0f172a"><div id="preview"></div><script type="module">' +
         'import { signal, computed, effect, createRoot, h, mount, createStore, createClientRouter, htmlEscape } from "' + blobUrl + '";' +
         'const log = (...args) => parent.postMessage({ type: "djong-log", text: args.map(String).join(" ") }, "*");' +

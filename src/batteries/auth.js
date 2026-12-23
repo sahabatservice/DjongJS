@@ -290,6 +290,7 @@ export class DjongAuth {
       const idx = part.indexOf('=');
       if (idx === -1) continue;
       const key = part.slice(0, idx).trim();
+      if (!key || key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
       const val = part.slice(idx + 1).trim();
       try {
         cookies[key] = decodeURIComponent(val);

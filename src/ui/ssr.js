@@ -76,8 +76,12 @@ export function html(strings, ...values) {
  * @returns {string}
  */
 export function renderPage({ title = 'DjongJS App', body = '', initialState = {}, head = '', script = '' }) {
-  // Escape '<' as '\u003c' so JSON values containing '</script>' cannot break out of the script tag
-  const safeState = JSON.stringify(initialState).replace(/</g, '\\u003c');
+  // Escape '<', '>', and Unicode line separators so serialized JSON cannot break out of the script tag
+  const safeState = JSON.stringify(initialState)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
   const bodyHtml = body instanceof RawHtml ? body.value : String(body);
   const headHtml = head instanceof RawHtml ? head.value : String(head);
   return `<!doctype html>

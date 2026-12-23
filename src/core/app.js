@@ -866,20 +866,47 @@ export class DjongApp {
         ctx.html(renderPage(opts), status);
       },
       setCookie(cookieStr) {
-        res.setHeader('Set-Cookie', cookieStr);
+        const val = String(cookieStr ?? '');
+        if (/[\r\n]/.test(val)) {
+          throw Object.assign(new Error('Invalid cookie header: CRLF characters are not allowed'), {
+            statusCode: 400,
+          });
+        }
+        res.setHeader('Set-Cookie', val);
       },
       clearCookie(name) {
+        const cleanName = String(name ?? '');
+        if (/[\r\n;]/.test(cleanName)) {
+          throw Object.assign(new Error('Invalid cookie name'), { statusCode: 400 });
+        }
         // Expire cookie using HttpOnly and SameSite=Lax flags matching session cookies.
         const isProduction = process.env.DJONG_ENV === 'production' || process.env.NODE_ENV === 'production';
         const secure = app._options.secureCookie ?? isProduction;
         res.setHeader(
           'Set-Cookie',
-          `${name}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure ? '; Secure' : ''}`
+          `${cleanName}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure ? '; Secure' : ''}`
         );
       },
-      redirect(location, status = 302) {
+      redirect(location, status = 302, opts = {}) {
         if (res.writableEnded) return;
-        res.writeHead(status, { Location: location });
+        const loc = String(location ?? '');
+        if (/[\r\n\0]/.test(loc)) {
+          throw Object.assign(new Error('Invalid redirect location: CRLF characters are not allowed'), {
+            statusCode: 400,
+          });
+        }
+        const trimmed = loc.trim();
+        if (/^(?:javascript|vbscript|data):/i.test(trimmed)) {
+          throw Object.assign(new Error('Invalid redirect location: unsafe URL scheme'), {
+            statusCode: 400,
+          });
+        }
+        if (!opts.allowExternal && (/^\/\//.test(trimmed) || /^\/\\/.test(trimmed))) {
+          throw Object.assign(new Error('Invalid redirect location: protocol-relative redirect blocked'), {
+            statusCode: 400,
+          });
+        }
+        res.writeHead(status, { Location: loc });
         res.end();
       },
       validate(schema, data = ctx.body) {
@@ -908,7 +935,7 @@ export class DjongApp {
     // Provide a fallback host so relative Node `req.url` paths resolve cleanly with `new URL()`.
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
     const pathname = url.pathname;
-    const query = Object.fromEntries(url.searchParams.entries());
+    const query = sanitizeJson(Object.fromEntries(url.searchParams.entries()));
 
     // Built-in client runtime (cached + gzipped)
     if (req.method === 'GET' && pathname === '/__djong/client.js') {
@@ -1022,8 +1049,14 @@ export class DjongApp {
 
     // Built-in Zero-API RPC endpoint (runs through the same middleware pipeline: CSRF, rate limit, auth, etc.)
     if (req.method === 'POST' && pathname.startsWith('/__djong/rpc/')) {
-      const actionName = decodeURIComponent(pathname.slice('/__djong/rpc/'.length));
       const ctx = this._createContext(req, res, {}, query);
+      let actionName;
+      try {
+        actionName = decodeURIComponent(pathname.slice('/__djong/rpc/'.length));
+      } catch {
+        ctx.json({ ok: false, error: 'Invalid RPC action encoding' }, 400);
+        return;
+      }
       const entry = this.actions.get(actionName);
 
       try {
@@ -1048,7 +1081,8 @@ export class DjongApp {
       } catch (err) {
         if (!res.writableEnded) {
           const status = err.statusCode ?? 500;
-          ctx.json({ ok: false, error: err.message || 'Internal Server Error' }, status);
+          const safeError = status >= 500 && isProd ? 'Internal Server Error' : (err.message || 'Internal Server Error');
+          ctx.json({ ok: false, error: safeError }, status);
         }
       }
       return;
@@ -1104,9 +1138,11 @@ export class DjongApp {
       }
       // Send a fallback JSON error only if the custom error handler did not already end the response.
       if (!res.writableEnded) {
-        const payload = { ok: false, error: err.message || 'Internal Server Error' };
-        if (err.errors) payload.errors = err.errors;
-        ctx.json(payload, err.statusCode ?? 500);
+        const status = err.statusCode ?? 500;
+        const safeError = status >= 500 && isProd ? 'Internal Server Error' : (err.message || 'Internal Server Error');
+        const payload = { ok: false, error: safeError };
+        if (err.errors && status < 500) payload.errors = err.errors;
+        ctx.json(payload, status);
       }
     }
   }

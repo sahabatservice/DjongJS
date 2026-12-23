@@ -5,6 +5,8 @@ import path from 'node:path';
  * Replaces external packages like `multer` or `busboy`.
  */
 
+const DANGEROUS_FIELD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 /**
  * Strips directory components (preventing path traversal) and replaces unsafe filename characters.
  *
@@ -12,7 +14,12 @@ import path from 'node:path';
  * @returns {string} Sanitized basename safe for filesystem storage.
  */
 function sanitizeFilename(name) {
-  return path.basename(String(name || 'file')).replace(/[^\w.\-]/g, '_');
+  const normalized = String(name || 'file').replace(/\0/g, '').replace(/\\/g, '/');
+  const base = path.posix.basename(normalized).replace(/[^\w.\-]/g, '_');
+  if (!base || base === '.' || base === '..' || /^\.+$/.test(base)) {
+    return 'file';
+  }
+  return base;
 }
 
 /**
@@ -69,7 +76,7 @@ export function parseMultipartBuffer(buffer, boundary, maxBytes = 10 * 1024 * 10
         size: bodyBuf.length,
         data: bodyBuf,
       });
-    } else {
+    } else if (!DANGEROUS_FIELD_KEYS.has(fieldName)) {
       fields[fieldName] = bodyBuf.toString('utf8');
     }
 
@@ -114,7 +121,11 @@ export async function parseBodyByContentType(req, maxJsonBytes = 1024 * 1024, ma
 
   if (ct.includes('application/x-www-form-urlencoded')) {
     const params = new URLSearchParams(buffer.toString('utf8'));
-    return { kind: 'form', fields: Object.fromEntries(params.entries()), files: [] };
+    const fields = {};
+    for (const [k, v] of params.entries()) {
+      if (!DANGEROUS_FIELD_KEYS.has(k)) fields[k] = v;
+    }
+    return { kind: 'form', fields, files: [] };
   }
 
   const raw = buffer.toString('utf8').trim();
