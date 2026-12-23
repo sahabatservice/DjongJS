@@ -21,7 +21,7 @@
     "./client": "./src/ui/client.js"
   },
   "bin": {
-    "djong": "bin/djong.js"
+    "djong": "./bin/djong.js"
   },
   "scripts": {
     "dev": "node ./bin/djong.js dev examples/todo-live/app.js",
