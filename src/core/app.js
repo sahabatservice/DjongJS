@@ -29,7 +29,7 @@ import { applyDefaultPlugins } from '../plugins/defaults.js';
 import { renderPage } from '../ui/ssr.js';
 import { DJONG_PLUGIN_CONTRACT_VERSION, definePlugin, satisfiesDjongVersion } from '../plugins/contract.js';
 
-export const DJONG_VERSION = '0.3.0';
+export const DJONG_VERSION = '0.3.1';
 
 /**
  * Performs a short TCP probe to check whether a port is already accepting connections on a host.
