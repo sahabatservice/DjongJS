@@ -1,7 +1,7 @@
-﻿{
+{
   "name": "djongjs",
-  "version": "0.3.0",
-  "description": "Zero-dependency, batteries-included full-stack reactive JavaScript framework — everything Node, React, and Next forgot to include.",
+  "version": "0.3.1",
+  "description": "Zero-dependency, batteries-included full-stack reactive JavaScript framework \u2014 everything Node, React, and Next forgot to include.",
   "type": "module",
   "main": "./src/index.js",
   "files": [
